@@ -124,9 +124,7 @@ async function pasangFoto(gambar, tanda) {
   const set = (url) => { $('foto').style.backgroundImage = url ? `url(${JSON.stringify(url)})` : ''; };
   if (!gambar.startsWith('upload:')) { set(gambar); return; }
   try {
-    const res = await fetch(API_URL + '?gambar=' + encodeURIComponent(gambar.slice(7)));
-    const json = await res.json();
-    if (!json.ok) throw new Error(json.error);
+    const json = await panggilApi(null, '?gambar=' + encodeURIComponent(gambar.slice(7)));
     if (tanda === tampilanAktif) set('data:image/jpeg;base64,' + json.data);
   } catch (err) {
     console.error(err);
@@ -171,12 +169,8 @@ function render(data) {
 }
 
 async function refresh() {
-  const batas = new AbortController();
-  const timer = setTimeout(() => batas.abort(), 15000);
   try {
-    const res = await fetch(API_URL, { cache: 'no-store', signal: batas.signal });
-    const json = await res.json();
-    if (!json.ok) throw new Error(json.error);
+    const json = await panggilApi();
     terapkan(json.tampilan);
     render(json.data);
     statusLive(true);
@@ -184,9 +178,8 @@ async function refresh() {
   } catch (err) {
     console.error(err);
     statusLive(false);
-    $('status').textContent = 'Menyambungkan ulang...'; // data terakhir tetap tampil
+    $('status').textContent = masalahConfig() || 'Menyambungkan ulang...'; // data terakhir tetap tampil
   } finally {
-    clearTimeout(timer);
     setTimeout(refresh, JEDA);
   }
 }

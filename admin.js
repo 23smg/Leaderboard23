@@ -3,20 +3,13 @@ const rupiah = (n) => 'Rp ' + n.toLocaleString('id-ID');
 let pendingId = null; // dipakai ulang jika pengiriman gagal, agar tidak dobel
 
 async function api(body) {
-  // text/plain menghindari preflight CORS yang tidak didukung GAS
-  const res = await fetch(API_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ ...body, pin: $('pin').value })
-  });
-  const json = await res.json();
-  if (!json.ok) throw new Error(json.error);
-  return json.data;
+  if (!$('pin').value) { $('pin').focus(); throw new Error('Isi PIN Admin terlebih dahulu'); }
+  return (await panggilApi({ ...body, pin: $('pin').value })).data;
 }
 
 function pesan(text, gagal) {
   $('msg').textContent = text;
-  $('msg').style.color = gagal ? '#b42318' : '#067647';
+  $('msg').style.color = gagal ? '#b42338' : '#067647';
 }
 
 $('nominal').addEventListener('input', (e) => {
@@ -33,6 +26,7 @@ $('form').addEventListener('submit', async (e) => {
     noMember: $('noMember').value,
     nominal: Number($('nominal').value.replace(/\D/g, ''))
   };
+  if (!$('pin').value) { pesan('Isi PIN Admin terlebih dahulu', true); $('pin').focus(); return; }
   if (!confirm(`Simpan?\n${data.nama} (${data.noMember})\n${rupiah(data.nominal)}`)) return;
   pendingId = pendingId || crypto.randomUUID();
   $('simpan').disabled = true;
@@ -53,6 +47,8 @@ $('form').addEventListener('submit', async (e) => {
 
 async function muat() {
   const list = await api({ action: 'recent' });
+  $('kosong').textContent = 'Belum ada transaksi.';
+  $('kosong').hidden = list.length > 0;
   $('recent').replaceChildren(...list.map((t) => {
     const tr = document.createElement('tr');
     if (t.status === 'BATAL') tr.className = 'batal';
@@ -139,8 +135,8 @@ $('gelap').addEventListener('input', () => { $('nilaiGelap').textContent = $('ge
 // Tombol aktif hanya setelah pengaturan saat ini terbaca, agar tidak tertimpa
 async function muatTampilan() {
   try {
-    const json = await (await fetch(API_URL, { cache: 'no-store' })).json();
-    if (!json.ok || !json.tampilan) throw new Error('versi Code.gs belum diperbarui atau data gagal dibaca');
+    const json = await panggilApi();
+    if (!json.tampilan) throw new Error('Code.gs masih versi lama. Tempel versi terbaru, lalu deploy versi baru.');
     const t = json.tampilan;
     pilih('gaya', t.gaya);
     pilih('tema', t.tema);
@@ -150,14 +146,16 @@ async function muatTampilan() {
     $('gelap').value = $('nilaiGelap').textContent = t.gelap;
     $('terapkan').disabled = false;
     info('');
+    statusKoneksi('');
   } catch (err) {
-    info('Gagal memuat pengaturan: ' + err.message + '. Muat ulang halaman.', true);
+    $('terapkan').disabled = true;
+    statusKoneksi(err.message);
   }
 }
 
 $('formTampilan').addEventListener('submit', async (e) => {
   e.preventDefault();
-  if (!$('pin').value) { info('Isi PIN Admin di bagian atas', true); return; }
+  if (!$('pin').value) { info('Isi PIN Admin di bagian atas', true); $('pin').focus(); return; }
   if ($('terapkan').dataset.sibuk) { info('Foto masih diproses, coba lagi sebentar', true); return; }
   $('terapkan').disabled = true;
   info(fotoBaru ? 'Mengunggah foto...' : 'Menerapkan...');
@@ -179,4 +177,26 @@ $('formTampilan').addEventListener('submit', async (e) => {
     $('terapkan').disabled = false;
   }
 });
+
+// ---- Status koneksi dan tab ----
+function statusKoneksi(masalah) {
+  $('koneksi').textContent = masalah ? 'Belum tersambung' : 'Tersambung';
+  $('koneksi').className = 'status ' + (masalah ? 'buruk' : 'baik');
+  $('alasan').textContent = masalah;
+  $('peringatan').hidden = !masalah;
+}
+$('cekUlang').addEventListener('click', () => {
+  $('koneksi').textContent = 'Memeriksa koneksi...';
+  $('koneksi').className = 'status';
+  muatTampilan();
+});
+document.querySelectorAll('[data-tab]').forEach((tombol) => {
+  tombol.addEventListener('click', () => {
+    document.querySelectorAll('[data-tab]').forEach((t) => {
+      t.setAttribute('aria-pressed', String(t === tombol));
+      $(t.dataset.tab).hidden = t !== tombol;
+    });
+  });
+});
+if (typeof EVENT === 'object' && EVENT.mall) $('namaMall').textContent = EVENT.mall;
 muatTampilan();
