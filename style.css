@@ -1,0 +1,40 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, Arial, sans-serif; }
+/* Admin */
+.admin { background: #f2f4f8; color: #17202e; padding: 16px; }
+.wrap { max-width: 640px; margin: auto; }
+.card { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+h1 { font-size: 22px; margin-bottom: 12px; }
+label { display: block; font-weight: 600; margin: 12px 0 4px; }
+input { width: 100%; padding: 12px; font-size: 18px; border: 1px solid #b8c0cc; border-radius: 8px; }
+button { padding: 12px 16px; border: 0; border-radius: 8px; background: #0b5cd6; color: #fff; font-size: 16px; cursor: pointer; }
+button:disabled { opacity: .5; }
+#simpan { width: 100%; margin-top: 16px; }
+#msg { margin-top: 10px; min-height: 22px; font-weight: 600; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+td, th { padding: 8px 4px; border-bottom: 1px solid #e3e7ee; text-align: left; }
+.batal { opacity: .45; text-decoration: line-through; }
+.kecil { padding: 6px 10px; font-size: 13px; background: #b42318; }
+h2 { font-size: 20px; }
+fieldset { border: 0; margin-top: 12px; }
+legend { font-weight: 600; margin-bottom: 6px; }
+.pilihan { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.pilihan label { margin: 0; position: relative; cursor: pointer; }
+.pilihan input { position: absolute; opacity: 0; }
+.pilihan span { display: flex; align-items: flex-end; justify-content: center; min-height: 48px; padding: 8px; border: 3px solid #dde2ea; border-radius: 10px; text-align: center; }
+.pilihan input:checked + span { border-color: #0b5cd6; box-shadow: 0 0 0 3px #b9d0f7; }
+.pilihan input:focus-visible + span { outline: 3px solid #17202e; }
+.pilihan .warna { min-height: 76px; color: #fff; }
+.w-aurora { background: linear-gradient(135deg, #5b2be0, #0b1030 55%, #0b8f8a); }
+.w-safir { background: linear-gradient(135deg, #1c64d9, #061a45); }
+.w-zamrud { background: linear-gradient(135deg, #12805c, #032a22); }
+.w-meriah { background: linear-gradient(135deg, #d12545, #45040f); }
+.pilihan .w-putih { background: linear-gradient(135deg, #fff, #ead9ac); color: #3b2d08; }
+.bantuan { font-size: 13px; color: #5a6475; margin-top: 4px; }
+#terapkan { width: 100%; margin-top: 16px; }
+#msgTampilan { margin-top: 10px; font-weight: 600; }
+.w-natal { background: linear-gradient(135deg, #0f6b45, #062a1d 55%, #a3162c); }
+#pratinjau { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 10px; margin-top: 8px; }
+#pratinjau[hidden] { display: none; }
+#hapusFoto { margin-top: 8px; }

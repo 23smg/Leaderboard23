@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin Input Belanja</title><link rel="stylesheet" href="style.css">
+</head>
+<body class="admin">
+<div class="wrap">
+  <form class="card" id="form">
+    <h1>Input Belanja Member</h1>
+    <label for="pin">PIN Admin</label><input id="pin" type="password" required autocomplete="off">
+    <label for="nama">Nama</label><input id="nama" required maxlength="50" autocomplete="off">
+    <label for="nominal">Nominal Belanja (Rp)</label><input id="nominal" required inputmode="numeric" autocomplete="off">
+    <label for="noMember">No Member</label><input id="noMember" required maxlength="30" autocomplete="off">
+    <button id="simpan">Simpan</button>
+    <p id="msg" role="status"></p>
+  </form>
+  <form class="card" id="formTampilan">
+    <h2>Tampilan Layar Monitor</h2>
+    <fieldset><legend>Gaya</legend><div class="pilihan">
+      <label><input type="radio" name="gaya" value="live" checked><span>Live Leaderboard</span></label>
+      <label><input type="radio" name="gaya" value="minimal"><span>Minimalis</span></label>
+      <label><input type="radio" name="gaya" value="modern"><span>Modern Kaca</span></label>
+      <label><input type="radio" name="gaya" value="podium"><span>Panggung Juara</span></label>
+    </div></fieldset>
+    <fieldset><legend>Background</legend><div class="pilihan">
+      <label><input type="radio" name="tema" value="natal" checked><span class="warna w-natal">🎄 Natal</span></label>
+      <label><input type="radio" name="tema" value="aurora"><span class="warna w-aurora">Aurora</span></label>
+      <label><input type="radio" name="tema" value="safir"><span class="warna w-safir">Biru Safir</span></label>
+      <label><input type="radio" name="tema" value="zamrud"><span class="warna w-zamrud">Zamrud</span></label>
+      <label><input type="radio" name="tema" value="meriah"><span class="warna w-meriah">Merah Meriah</span></label>
+      <label><input type="radio" name="tema" value="putih"><span class="warna w-putih">Putih Emas</span></label>
+    </div></fieldset>
+    <label for="berkas">Unggah foto background</label>
+    <input id="berkas" type="file" accept="image/jpeg,image/png,image/webp">
+    <img id="pratinjau" alt="Pratinjau background" hidden>
+    <p class="bantuan" id="statusFoto"></p>
+    <button type="button" id="hapusFoto" class="kecil">Hapus foto (pakai warna)</button>
+    <label for="gambar">Atau link foto (opsional)</label>
+    <input id="gambar" maxlength="500" placeholder="bg/promo.jpg atau https://..." autocomplete="off">
+    <p class="bantuan">Kosongkan untuk memakai warna di atas. Jika foto diisi, foto yang tampil.</p>
+    <label for="gelap">Gelapkan foto: <output id="nilaiGelap">45</output>%</label>
+    <input id="gelap" type="range" min="0" max="80" value="45">
+    <button id="terapkan" disabled>Terapkan ke layar</button>
+    <p id="msgTampilan" role="status">Memuat pengaturan...</p>
+  </form>
+  <div class="card">
+    <button type="button" id="muat">Muat 20 transaksi terakhir</button>
+    <a href="display.html" target="_blank">Buka layar LED</a>
+    <div class="scroll"><table><tbody id="recent"></tbody></table></div>
+  </div>
+</div>
+<script src="config.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
