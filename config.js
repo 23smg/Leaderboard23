@@ -1,5 +1,5 @@
 // Ganti dengan URL Web App GAS (berakhiran /exec)
-const API_URL = 'PASTE_URL_WEB_APP_DI_SINI';
+const API_URL = 'https://script.google.com/macros/s/AKfycbyBh1mQmEoJ0p2m3O2LU6esBo6idIp8bDpVsOY9zXV88YBHjtnUyNRMqMbn6VOV--Otdg/exec';
 
 // Teks di layar monitor
 const EVENT = {
