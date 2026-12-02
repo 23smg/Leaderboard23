@@ -2,14 +2,15 @@
 <html lang="id">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dashboard Admin</title><link rel="stylesheet" href="style.css?v=4">
+<title>Dashboard Admin</title><link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <header class="atas">
   <div class="isi">
-    <div><h1>Dashboard Admin</h1><p id="namaMall">Peringkat belanja member</p></div>
+    <div><h1>Dashboard Admin</h1><p id="namaMall">Leaderboard belanja member</p></div>
     <p id="koneksi" class="status" role="status">Memeriksa koneksi...</p>
     <a class="tombol garis" href="display.html" target="_blank" rel="noopener">Buka layar monitor</a>
+    <button type="button" id="keluar" class="tombol garis" hidden>Keluar</button>
   </div>
 </header>
 
@@ -19,72 +20,85 @@
     <button type="button" id="cekUlang">Cek lagi</button>
   </div>
 
-  <div class="bar">
+  <form id="login" class="card masuk">
+    <h2>Masuk admin</h2>
+    <p class="bantuan">Masukkan PIN untuk mengelola transaksi dan tampilan monitor.</p>
+    <label for="pin">PIN Admin</label>
+    <input id="pin" type="password" autocomplete="current-password" placeholder="PIN" required>
+    <button id="masuk" class="utama">Masuk</button>
+    <p id="msgLogin" class="pesan" role="status"></p>
+  </form>
+
+  <div id="app" hidden>
     <nav class="tab">
       <button type="button" data-tab="panelInput" aria-pressed="true">Input belanja</button>
       <button type="button" data-tab="formTampilan" aria-pressed="false">Tampilan monitor</button>
     </nav>
-    <label class="pin">PIN Admin<input id="pin" type="password" autocomplete="off" placeholder="Masukkan PIN"></label>
-  </div>
 
-  <section id="panelInput" class="panel dua">
-    <form class="card" id="form">
-      <h2>Transaksi baru</h2>
-      <label for="nama">Nama</label><input id="nama" required maxlength="50" autocomplete="off" placeholder="Nama member">
-      <label for="nominal">Nominal belanja</label>
-      <div class="rp"><span>Rp</span><input id="nominal" required inputmode="numeric" autocomplete="off" placeholder="0"></div>
-      <label for="noMember">No Member</label><input id="noMember" required maxlength="30" autocomplete="off" placeholder="Nomor kartu member">
-      <button id="simpan" class="utama">Simpan transaksi</button>
-      <p id="msg" class="pesan" role="status"></p>
-    </form>
-    <div class="card">
-      <div class="judul"><h2>20 transaksi terakhir</h2><button type="button" id="muat" class="tombol garis">Muat data</button></div>
-      <div class="scroll">
-        <table>
-          <thead><tr><th>No Member</th><th>Nama</th><th class="angka">Nominal</th><th></th></tr></thead>
-          <tbody id="recent"></tbody>
-        </table>
+    <section id="panelInput" class="panel dua">
+      <form class="card" id="form">
+        <h2>Transaksi baru</h2>
+        <label for="noMember">No Member</label><input id="noMember" required maxlength="30" autocomplete="off" placeholder="Nomor kartu member">
+        <p id="infoMember" class="infoMember" aria-live="polite"></p>
+        <label for="nama">Nama</label><input id="nama" required maxlength="50" autocomplete="off" placeholder="Nama member">
+        <label for="nominal">Nominal belanja</label>
+        <div class="rp"><span>Rp</span><input id="nominal" required inputmode="numeric" autocomplete="off" placeholder="0"></div>
+        <button id="simpan" class="utama">Simpan transaksi</button>
+        <p id="msg" class="pesan" role="status"></p>
+      </form>
+      <div class="card">
+        <div class="judul"><h2>20 transaksi terakhir</h2><button type="button" id="muat" class="tombol garis">Muat ulang</button></div>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>No Member</th><th>Nama</th><th class="angka">Nominal</th><th></th></tr></thead>
+            <tbody id="recent"></tbody>
+          </table>
+        </div>
+        <p id="kosong" class="bantuan">Memuat transaksi...</p>
       </div>
-      <p id="kosong" class="bantuan">Isi PIN, lalu klik Muat data.</p>
-    </div>
-  </section>
+    </section>
 
-  <form id="formTampilan" class="panel dua" hidden>
-    <div class="card">
-      <h2>Gaya dan warna</h2>
-      <fieldset><legend>Gaya</legend><div class="pilihan">
-        <label><input type="radio" name="gaya" value="live" checked><span>Live Leaderboard</span></label>
-        <label><input type="radio" name="gaya" value="minimal"><span>Minimalis</span></label>
-        <label><input type="radio" name="gaya" value="modern"><span>Modern Kaca</span></label>
-        <label><input type="radio" name="gaya" value="podium"><span>Panggung Juara</span></label>
-      </div></fieldset>
-      <fieldset><legend>Warna background</legend><div class="pilihan">
-        <label><input type="radio" name="tema" value="natal" checked><span class="warna w-natal">Natal</span></label>
-        <label><input type="radio" name="tema" value="aurora"><span class="warna w-aurora">Aurora</span></label>
-        <label><input type="radio" name="tema" value="safir"><span class="warna w-safir">Biru Safir</span></label>
-        <label><input type="radio" name="tema" value="zamrud"><span class="warna w-zamrud">Zamrud</span></label>
-        <label><input type="radio" name="tema" value="meriah"><span class="warna w-meriah">Merah Meriah</span></label>
-        <label><input type="radio" name="tema" value="putih"><span class="warna w-putih">Putih Emas</span></label>
-      </div></fieldset>
-    </div>
-    <div class="card">
-      <h2>Foto background</h2>
-      <label for="berkas">Unggah foto dari perangkat</label>
-      <input id="berkas" type="file" accept="image/jpeg,image/png,image/webp">
-      <img id="pratinjau" alt="Pratinjau background" hidden>
-      <p class="bantuan" id="statusFoto"></p>
-      <button type="button" id="hapusFoto" class="tombol bahaya">Hapus foto</button>
-      <label for="gambar">Atau link foto</label>
-      <input id="gambar" maxlength="500" placeholder="bg/promo.jpg atau https://..." autocomplete="off">
-      <label for="gelap">Gelapkan foto: <output id="nilaiGelap">45</output>%</label>
-      <input id="gelap" type="range" min="0" max="80" value="45">
-      <button id="terapkan" class="utama" disabled>Terapkan ke layar</button>
-      <p id="msgTampilan" class="pesan" role="status"></p>
-    </div>
-  </form>
+    <form id="formTampilan" class="panel dua" hidden>
+      <div class="kolom">
+      <div class="card">
+        <h2>Warna background</h2>
+        <fieldset><div class="pilihan">
+          <label><input type="radio" name="tema" value="hangat" checked><span class="warna w-hangat">Hangat</span></label>
+          <label><input type="radio" name="tema" value="safir"><span class="warna w-safir">Biru Safir</span></label>
+          <label><input type="radio" name="tema" value="zamrud"><span class="warna w-zamrud">Zamrud</span></label>
+          <label><input type="radio" name="tema" value="ungu"><span class="warna w-ungu">Ungu</span></label>
+        </div></fieldset>
+        <p class="bantuan">Warna dipakai jika tidak ada foto background.</p>
+      </div>
+      <div class="card">
+        <h2>Nominal di layar</h2>
+        <label class="saklar">
+          <input type="checkbox" id="samarkan" role="switch">
+          <span class="geser" aria-hidden="true"></span>
+          <span>Samarkan angka belakang <output id="ketSamarkan">Tidak aktif</output></span>
+        </label>
+        <p class="bantuan">Aktif: Rp 13.515.&bull;&bull;&bull;. Tidak aktif: Rp 13.515.000. Angka yang disamarkan tidak dikirim ke layar.</p>
+      </div>
+      </div>
+      <div class="card">
+        <h2>Foto background</h2>
+        <label for="berkas">Unggah foto dari perangkat</label>
+        <input id="berkas" type="file" accept="image/jpeg,image/png,image/webp">
+        <img id="pratinjau" alt="Pratinjau background" hidden>
+        <p class="bantuan" id="statusFoto"></p>
+        <button type="button" id="hapusFoto" class="tombol bahaya">Hapus foto</button>
+        <label for="gambar">Atau link foto</label>
+        <input id="gambar" maxlength="500" placeholder="bg/promo.jpg atau https://..." autocomplete="off">
+        <label for="gelap">Gelapkan foto: <output id="nilaiGelap">45</output>%</label>
+        <input id="gelap" type="range" min="0" max="80" value="45">
+        <button id="terapkan" class="utama" disabled>Terapkan ke layar</button>
+        <p id="msgTampilan" class="pesan" role="status"></p>
+      </div>
+    </form>
+  </div>
 </main>
-<script src="config.js?v=4"></script>
-<script src="api.js?v=4"></script>
-<script src="admin.js?v=4"></script>
+<script src="config.js?v=7"></script>
+<script src="api.js?v=7"></script>
+<script src="admin.js?v=7"></script>
 </body>
 </html>

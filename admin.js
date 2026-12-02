@@ -1,10 +1,11 @@
 const $ = (id) => document.getElementById(id);
 const rupiah = (n) => 'Rp ' + n.toLocaleString('id-ID');
 let pendingId = null; // dipakai ulang jika pengiriman gagal, agar tidak dobel
+let pin = ''; // PIN dari layar masuk, hanya disimpan selama tab ini terbuka
 
 async function api(body) {
-  if (!$('pin').value) { $('pin').focus(); throw new Error('Isi PIN Admin terlebih dahulu'); }
-  return (await panggilApi({ ...body, pin: $('pin').value })).data;
+  if (!pin) throw new Error('Masuk dulu dengan PIN admin');
+  return (await panggilApi({ ...body, pin })).data;
 }
 
 function pesan(text, gagal) {
@@ -19,6 +20,45 @@ $('nominal').addEventListener('input', (e) => {
 // Jika isian diubah, anggap sebagai transaksi baru
 ['nama', 'nominal', 'noMember'].forEach((f) => $(f).addEventListener('input', () => { pendingId = null; }));
 
+// Cek No Member: isi nama otomatis dan tunjukkan total yang akan bertambah
+let infoMember = null;
+let tokenCek = 0;
+let timerCek;
+function tampilInfoMember() {
+  const el = $('infoMember');
+  const nom = Number($('nominal').value.replace(/\D/g, '')) || 0;
+  el.classList.toggle('baru', Boolean(infoMember && !infoMember.found));
+  if (!infoMember) { el.textContent = ''; return; }
+  if (infoMember.found) {
+    el.textContent = `Member terdaftar atas nama ${infoMember.nama}. Total saat ini ${rupiah(infoMember.total)}` +
+      (nom ? `, menjadi ${rupiah(infoMember.total + nom)} setelah transaksi ini.` : '. Nominal baru akan ditambahkan ke total ini.');
+  } else {
+    el.textContent = 'Member baru, belum ada belanja tercatat.';
+  }
+}
+function resetMember() {
+  infoMember = null;
+  $('nama').readOnly = false;
+  tampilInfoMember();
+}
+$('noMember').addEventListener('input', () => {
+  clearTimeout(timerCek);
+  resetMember();
+  const no = $('noMember').value.trim();
+  if (!no || !pin) return;
+  const token = ++tokenCek;
+  timerCek = setTimeout(async () => {
+    try {
+      const hasil = await api({ action: 'member', noMember: no });
+      if (token !== tokenCek || $('noMember').value.trim() !== no) return; // jawaban usang
+      infoMember = hasil;
+      if (hasil.found) { $('nama').value = hasil.nama; $('nama').readOnly = true; }
+      tampilInfoMember();
+    } catch (err) { /* pemeriksaan gagal: simpan tetap bisa, server yang menolak jika nama tidak cocok */ }
+  }, 450);
+});
+$('nominal').addEventListener('input', tampilInfoMember);
+
 $('form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const data = {
@@ -26,17 +66,18 @@ $('form').addEventListener('submit', async (e) => {
     noMember: $('noMember').value,
     nominal: Number($('nominal').value.replace(/\D/g, ''))
   };
-  if (!$('pin').value) { pesan('Isi PIN Admin terlebih dahulu', true); $('pin').focus(); return; }
-  if (!confirm(`Simpan?\n${data.nama} (${data.noMember})\n${rupiah(data.nominal)}`)) return;
+  const akhir = infoMember && infoMember.found ? `\nTotal menjadi ${rupiah(infoMember.total + data.nominal)}` : '';
+  if (!confirm(`Simpan?\n${data.nama} (${data.noMember})\n${rupiah(data.nominal)}${akhir}`)) return;
   pendingId = pendingId || crypto.randomUUID();
   $('simpan').disabled = true;
   pesan('Menyimpan...');
   try {
     const hasil = await api({ action: 'add', id: pendingId, ...data });
-    pesan(hasil.duplicate ? 'Transaksi ini sudah tersimpan sebelumnya' : 'Tersimpan');
+    pesan(hasil.duplicate ? 'Transaksi ini sudah tersimpan sebelumnya' : `Tersimpan. Total ${hasil.nama}: ${rupiah(hasil.total)}`);
     pendingId = null;
     ['nama', 'nominal', 'noMember'].forEach((f) => { $(f).value = ''; });
-    $('nama').focus();
+    resetMember();
+    $('noMember').focus();
     muat().catch(() => {});
   } catch (err) {
     pesan('Gagal: ' + err.message, true);
@@ -121,6 +162,8 @@ $('hapusFoto').addEventListener('click', () => {
   $('gambar').value = '';
   resetFoto('Foto akan dihapus setelah klik Terapkan ke layar.');
 });
+function ketSamarkan() { $('ketSamarkan').textContent = $('samarkan').checked ? 'Aktif' : 'Tidak aktif'; }
+$('samarkan').addEventListener('change', ketSamarkan);
 function info(text, gagal) {
   $('msgTampilan').textContent = text;
   $('msgTampilan').style.color = gagal ? '#b42318' : '#067647';
@@ -138,12 +181,13 @@ async function muatTampilan() {
     const json = await panggilApi();
     if (!json.tampilan) throw new Error('Code.gs masih versi lama. Tempel versi terbaru, lalu deploy versi baru.');
     const t = json.tampilan;
-    pilih('gaya', t.gaya);
-    pilih('tema', t.tema);
+    pilih('tema', ['hangat', 'safir', 'zamrud', 'ungu'].includes(t.tema) ? t.tema : 'hangat');
     fotoUnggahan = t.gambar.startsWith('upload:') ? t.gambar : '';
     $('gambar').value = fotoUnggahan ? '' : t.gambar;
     $('statusFoto').textContent = fotoUnggahan ? 'Saat ini memakai foto unggahan.' : '';
     $('gelap').value = $('nilaiGelap').textContent = t.gelap;
+    $('samarkan').checked = t.samarkan === true;
+    ketSamarkan();
     $('terapkan').disabled = false;
     info('');
     statusKoneksi('');
@@ -155,7 +199,6 @@ async function muatTampilan() {
 
 $('formTampilan').addEventListener('submit', async (e) => {
   e.preventDefault();
-  if (!$('pin').value) { info('Isi PIN Admin di bagian atas', true); $('pin').focus(); return; }
   if ($('terapkan').dataset.sibuk) { info('Foto masih diproses, coba lagi sebentar', true); return; }
   $('terapkan').disabled = true;
   info(fotoBaru ? 'Mengunggah foto...' : 'Menerapkan...');
@@ -167,7 +210,7 @@ $('formTampilan').addEventListener('submit', async (e) => {
       $('statusFoto').textContent = 'Foto terunggah.';
     }
     await api({ action: 'setTampilan', tampilan: {
-      gaya: terpilih('gaya'), tema: terpilih('tema'),
+      gaya: 'live', tema: terpilih('tema'), samarkan: $('samarkan').checked,
       gambar: fotoUnggahan || $('gambar').value.trim(), gelap: Number($('gelap').value)
     } });
     info('Diterapkan. Layar berubah dalam beberapa detik.');
@@ -199,4 +242,40 @@ document.querySelectorAll('[data-tab]').forEach((tombol) => {
   });
 });
 if (typeof EVENT === 'object' && EVENT.mall) $('namaMall').textContent = EVENT.mall;
+// ---- Masuk dan keluar ----
+function tampilkanApp(masuk) {
+  $('login').hidden = masuk;
+  $('app').hidden = !masuk;
+  $('keluar').hidden = !masuk;
+}
+async function cobaMasuk(kode, diam) {
+  $('masuk').disabled = true;
+  $('msgLogin').textContent = diam ? '' : 'Memeriksa PIN...';
+  $('msgLogin').style.color = '#667089';
+  try {
+    pin = kode;
+    await api({ action: 'recent' }); // sekalian memeriksa PIN
+    try { sessionStorage.setItem('pinAdmin', kode); } catch (e) { /* abaikan */ }
+    tampilkanApp(true);
+    $('msgLogin').textContent = '';
+    muat().catch(() => {});
+  } catch (err) {
+    pin = '';
+    try { sessionStorage.removeItem('pinAdmin'); } catch (e) { /* abaikan */ }
+    if (!diam) { $('msgLogin').textContent = err.message; $('msgLogin').style.color = '#b42338'; }
+  } finally {
+    $('masuk').disabled = false;
+  }
+}
+$('login').addEventListener('submit', (e) => { e.preventDefault(); cobaMasuk($('pin').value, false); });
+$('keluar').addEventListener('click', () => {
+  pin = '';
+  $('pin').value = '';
+  try { sessionStorage.removeItem('pinAdmin'); } catch (e) { /* abaikan */ }
+  tampilkanApp(false);
+  $('pin').focus();
+});
+let pinTersimpan = '';
+try { pinTersimpan = sessionStorage.getItem('pinAdmin') || ''; } catch (e) { /* abaikan */ }
+if (pinTersimpan && !masalahConfig()) cobaMasuk(pinTersimpan, true);
 muatTampilan();
