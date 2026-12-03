@@ -21,8 +21,8 @@ body[data-tema="ungu"] { --t1: #6a2bb8; --t2: #b02a73; --t3: #2b2f9c; --dasar: #
 #tandaLive i { width: 15px; height: 15px; border-radius: 50%; background: #ff2d4f; animation: denyut 1.8s ease-in-out infinite; }
 #tandaLive.putus i { background: #888; animation: none; }
 @keyframes denyut { 50% { opacity: .35; } }
-h1 { margin-top: 12px; text-align: center; font-size: 56px; font-weight: 800; letter-spacing: -.5px; line-height: 1.15; text-transform: uppercase; }
-#mall { margin-top: 2px; text-align: center; font-size: 22px; color: rgba(255,255,255,.6); }
+h1 { margin-top: 12px; text-align: center; font-size: 56px; font-weight: 800; letter-spacing: -.5px; line-height: 1.15; white-space: nowrap; overflow: hidden; }
+#mall { margin-top: 4px; text-align: center; font-size: 26px; font-weight: 500; letter-spacing: .4px; color: rgba(255,255,255,.72); overflow-wrap: anywhere; }
 #mall:empty { display: none; }
 
 #kepala, .baris { display: grid; grid-template-columns: 70px minmax(0, 1fr) 230px 330px; column-gap: 16px; align-items: center; padding: 0 22px; }

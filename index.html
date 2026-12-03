@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dashboard Admin</title><link rel="stylesheet" href="style.css?v=9">
+<title>Dashboard Admin</title><link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <header class="atas">
@@ -22,7 +22,7 @@
 
   <div id="versiLama" role="alert" hidden>
     <strong>Code.gs di Google belum versi terbaru.</strong>
-    Penanda member, total member, dan unduh Excel belum aktif. Tempel Code.gs terbaru, lalu Deploy &gt; Manage deployments &gt; Edit &gt; New version &gt; Deploy.
+    Edit judul layar, penanda member, dan unduh Excel belum aktif. Tempel Code.gs terbaru, lalu Deploy &gt; Manage deployments &gt; Edit &gt; New version &gt; Deploy.
   </div>
 
   <form id="login" class="card masuk">
@@ -71,6 +71,17 @@
     <form id="formTampilan" class="panel dua" hidden>
       <div class="kolom">
       <div class="card">
+        <h2>Judul layar</h2>
+        <label for="judul">Judul</label>
+        <input id="judul" required maxlength="40" autocomplete="off" placeholder="TOP SPENDER">
+        <label for="subjudul">Teks di bawah judul <span class="opsional">(boleh dikosongkan)</span></label>
+        <input id="subjudul" maxlength="60" autocomplete="off" placeholder="Magical Midnight Shopping">
+        <div class="pratinjauJudul" aria-label="Pratinjau judul di layar">
+          <strong id="pvJudul"></strong>
+          <span id="pvSub"></span>
+        </div>
+      </div>
+      <div class="card">
         <h2>Warna background</h2>
         <fieldset><div class="pilihan">
           <label><input type="radio" name="tema" value="hangat" checked><span class="warna w-hangat">Hangat</span></label>
@@ -93,6 +104,14 @@
       <div class="card">
         <h2>Foto background</h2>
         <label for="berkas">Unggah foto dari perangkat</label>
+        <div class="panduanFoto">
+          <strong>Ukuran ideal: 1920 × 1080 piksel</strong> (landscape 16:9, JPG)
+          <ul>
+            <li>Minimal 1280 × 720, di bawah itu akan tampak buram di monitor.</li>
+            <li>Ukuran file ideal 300–800 KB. Foto lebih besar diperkecil otomatis.</li>
+            <li>Pilih foto dengan area tenang di tengah agar tulisan tetap jelas.</li>
+          </ul>
+        </div>
         <input id="berkas" type="file" accept="image/jpeg,image/png,image/webp">
         <img id="pratinjau" alt="Pratinjau background" hidden>
         <p class="bantuan" id="statusFoto"></p>
@@ -122,9 +141,9 @@
   <div id="popupWaktu" class="waktu" hidden></div>
 </dialog>
 
-<script src="config.js?v=9"></script>
-<script src="api.js?v=9"></script>
-<script src="xlsx.js?v=9"></script>
-<script src="admin.js?v=9"></script>
+<script src="config.js?v=11"></script>
+<script src="api.js?v=11"></script>
+<script src="xlsx.js?v=11"></script>
+<script src="admin.js?v=11"></script>
 </body>
 </html>

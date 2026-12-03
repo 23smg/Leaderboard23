@@ -1,6 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const rupiah = (n) => 'Rp ' + (Number(n) || 0).toLocaleString('id-ID');
-const VERSI_MINIMAL = 4; // versi Code.gs yang dibutuhkan halaman ini
+const VERSI_MINIMAL = 5; // versi Code.gs yang dibutuhkan halaman ini
 let pendingId = null; // dipakai ulang jika pengiriman gagal, agar tidak dobel
 let pin = ''; // PIN dari layar masuk, hanya disimpan selama tab ini terbuka
 
@@ -319,6 +319,7 @@ $('unduh').addEventListener('click', async () => {
 
 // ---------- Tampilan layar monitor ----------
 let fotoUnggahan = ''; // foto unggahan yang sedang dipakai ("upload:...")
+let ketFoto = '';
 let fotoBaru = '';     // foto yang dipilih tetapi belum diunggah (base64)
 
 // Kecilkan di browser agar cepat diunggah dan dimuat monitor
@@ -349,12 +350,20 @@ $('berkas').addEventListener('change', async () => {
   if (!file) { resetFoto(''); return; }
   $('terapkan').dataset.sibuk = '1';
   try {
+    const bm = await createImageBitmap(file);
+    const asli = bm.width + ' × ' + bm.height + ' px';
+    const nilai = bm.width >= 1920 && bm.height >= 1080 ? 'Resolusi sangat baik untuk Full HD.'
+      : bm.width >= 1280 && bm.height >= 720 ? 'Resolusi cukup, tapi 1920 × 1080 lebih tajam.'
+      : 'Resolusi terlalu kecil, kemungkinan tampak buram. Disarankan 1920 × 1080.';
+    const rasio = Math.abs(bm.width / bm.height - 16 / 9) > 0.08 ? ' Rasio bukan 16:9, sebagian foto akan terpotong.' : '';
+    bm.close && bm.close();
     const url = await siapkanFoto(file);
     fotoBaru = url.split(',')[1];
+    ketFoto = 'Ukuran foto: ' + asli + '. ' + nilai + rasio;
     $('pratinjau').src = url;
     $('pratinjau').hidden = false;
     $('gambar').value = '';
-    $('statusFoto').textContent = 'Foto siap. Klik Terapkan ke layar.';
+    $('statusFoto').textContent = ketFoto + ' Klik Terapkan ke layar.';
   } catch (err) {
     resetFoto('');
     popup({ tipe: 'galat', judul: 'Foto tidak bisa dipakai', isi: err.message });
@@ -368,6 +377,14 @@ $('hapusFoto').addEventListener('click', () => {
   $('gambar').value = '';
   resetFoto('Foto akan dihapus setelah klik Terapkan ke layar.');
 });
+const JUDUL_BAWAAN = 'TOP SPENDER';
+const SUB_BAWAAN = 'Magical Midnight Shopping';
+function pratinjauJudul() {
+  $('pvJudul').textContent = $('judul').value.trim() || JUDUL_BAWAAN;
+  $('pvSub').textContent = $('subjudul').value.trim();
+}
+$('judul').addEventListener('input', pratinjauJudul);
+$('subjudul').addEventListener('input', pratinjauJudul);
 function ketSamarkan() { $('ketSamarkan').textContent = $('samarkan').checked ? 'Aktif' : 'Tidak aktif'; }
 $('samarkan').addEventListener('change', ketSamarkan);
 function pilih(nama, nilai) {
@@ -391,6 +408,11 @@ async function muatTampilan() {
     $('gelap').value = $('nilaiGelap').textContent = t.gelap;
     $('samarkan').checked = t.samarkan === true;
     ketSamarkan();
+    // Code.gs lama tidak mengirim judul: pakai isi config.js atau nilai bawaan
+    const cfg = typeof EVENT === 'object' ? EVENT : {};
+    $('judul').value = typeof t.judul === 'string' ? t.judul : (cfg.judul || JUDUL_BAWAAN);
+    $('subjudul').value = typeof t.subjudul === 'string' ? t.subjudul : (cfg.mall !== undefined ? cfg.mall : SUB_BAWAAN);
+    pratinjauJudul();
     $('terapkan').disabled = false;
     statusKoneksi('');
   } catch (err) {
@@ -413,7 +435,8 @@ $('formTampilan').addEventListener('submit', async (e) => {
     }
     await api({ action: 'setTampilan', tampilan: {
       gaya: 'live', tema: terpilih('tema'), samarkan: $('samarkan').checked,
-      gambar: fotoUnggahan || $('gambar').value.trim(), gelap: Number($('gelap').value)
+      gambar: fotoUnggahan || $('gambar').value.trim(), gelap: Number($('gelap').value),
+      judul: $('judul').value.trim(), subjudul: $('subjudul').value.trim()
     } });
     popup({ tipe: 'sukses', judul: 'Tampilan diterapkan', isi: 'Layar monitor akan berubah dalam beberapa detik.', otomatis: 3000 });
   } catch (err) {

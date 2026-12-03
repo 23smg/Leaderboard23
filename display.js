@@ -8,8 +8,21 @@ let sebelumnya = null; // data terakhir yang tampil
 let tampilanAktif = '';
 let samarkan = false; // 3 angka terakhir nominal disamarkan
 
-$('judul').textContent = teks.judul || 'Leaderboard';
-$('mall').textContent = teks.mall || '';
+// Judul dari dashboard admin; config.js hanya dipakai jika Code.gs lama belum mengirimnya
+function setJudul(judul, sub) {
+  $('judul').textContent = judul;
+  $('mall').textContent = sub;
+  document.title = judul;
+  paskanJudul();
+}
+// Judul panjang dikecilkan agar selalu muat satu baris
+function paskanJudul() {
+  const h = $('judul');
+  h.style.fontSize = '';
+  const maks = h.clientWidth;
+  if (maks > 0 && h.scrollWidth > maks) h.style.fontSize = Math.max(14, 56 * maks / h.scrollWidth - 1) + 'px';
+}
+setJudul(teks.judul || 'TOP SPENDER', teks.mall !== undefined ? teks.mall : 'Magical Midnight Shopping');
 if (!tampilNominal) $('stage').classList.add('tanpa-nominal');
 
 const skala = () => Math.min(innerWidth / 1920, innerHeight / 1080);
@@ -64,9 +77,12 @@ function terapkan(t) {
   const tema = TEMA.includes(t.tema) ? t.tema : 'hangat'; // tema lama otomatis memakai warna bawaan
   const gambar = String(t.gambar || '');
   const gelap = Number(t.gelap) >= 0 ? Number(t.gelap) : 45;
-  const tanda = JSON.stringify([tema, gambar, gelap, t.samarkan === true]);
+  const judul = typeof t.judul === 'string' && t.judul ? t.judul : (teks.judul || 'TOP SPENDER');
+  const sub = typeof t.subjudul === 'string' ? t.subjudul : (teks.mall !== undefined ? teks.mall : 'Magical Midnight Shopping');
+  const tanda = JSON.stringify([tema, gambar, gelap, t.samarkan === true, judul, sub]);
   if (tanda === tampilanAktif) return;
   tampilanAktif = tanda;
+  setJudul(judul, sub);
   if (samarkan !== (t.samarkan === true)) { samarkan = t.samarkan === true; sebelumnya = null; } // gambar ulang tanpa animasi
   document.body.dataset.tema = tema;
   document.body.classList.toggle('berfoto', Boolean(gambar));
@@ -128,6 +144,7 @@ async function refresh() {
     setTimeout(refresh, JEDA);
   }
 }
+if (document.fonts) document.fonts.ready.then(paskanJudul);
 render([]);
 terapkan();
 refresh();
