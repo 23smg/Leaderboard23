@@ -2,15 +2,23 @@
 <html lang="id">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dashboard Admin</title><link rel="stylesheet" href="style.css?v=11">
+<title>Dashboard Admin</title><link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
 <header class="atas">
   <div class="isi">
-    <div><h1>Dashboard Admin</h1><p id="namaMall">Leaderboard belanja member</p></div>
-    <p id="koneksi" class="status" role="status">Memeriksa koneksi...</p>
-    <a class="tombol garis" href="display.html" target="_blank" rel="noopener">Buka layar monitor</a>
-    <button type="button" id="keluar" class="tombol garis" hidden>Keluar</button>
+    <div class="merek"><h1>Dashboard Admin</h1>
+      <div class="sub"><span id="namaMall">Leaderboard belanja member</span><span id="koneksi" class="status" role="status">Memeriksa koneksi...</span></div></div>
+    <div class="menuAtas">
+      <a class="tombol garis" href="display.html" target="_blank" rel="noopener">Buka layar monitor</a>
+      <a id="linkIT" class="tombol garis" href="it.html" hidden>Dashboard IT</a>
+    </div>
+    <div id="salam" class="akun" hidden>
+      <div class="salam"><span id="salamAvatar" class="avatar" aria-hidden="true"></span>
+        <div class="info"><div class="baris1"><span id="salamNama" class="nama"></span><span id="salamPeran" class="lencana"></span></div><small id="salamEmail"></small></div></div>
+      <button type="button" id="gantiPw" class="tombol garis">Ganti password</button>
+      <button type="button" id="keluar" class="tombol garis">Keluar</button>
+    </div>
   </div>
 </header>
 
@@ -22,14 +30,17 @@
 
   <div id="versiLama" role="alert" hidden>
     <strong>Code.gs di Google belum versi terbaru.</strong>
-    Edit judul layar, penanda member, dan unduh Excel belum aktif. Tempel Code.gs terbaru, lalu Deploy &gt; Manage deployments &gt; Edit &gt; New version &gt; Deploy.
+    Akun pengguna, log aktivitas, dan fitur terbaru belum aktif. Tempel Code.gs terbaru, lalu Deploy &gt; Manage deployments &gt; Edit &gt; New version &gt; Deploy.
   </div>
 
   <form id="login" class="card masuk">
-    <h2>Masuk admin</h2>
-    <p class="bantuan">Masukkan PIN untuk mengelola transaksi dan tampilan monitor.</p>
-    <label for="pin">PIN Admin</label>
-    <input id="pin" type="password" autocomplete="current-password" placeholder="PIN" required>
+    <div class="logoMasuk"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
+    <h2>Masuk ke dashboard</h2>
+    <p class="bantuan">Masuk dengan email dan password akun Anda. Akun dibuat oleh admin IT.</p>
+    <label for="email">Email</label>
+    <input id="email" type="email" autocomplete="username" placeholder="nama@perusahaan.com" required>
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" placeholder="Password" required>
     <button id="masuk" class="utama">Masuk</button>
   </form>
 
@@ -51,13 +62,20 @@
       </form>
       <div class="card">
         <div class="judul">
-          <h2>20 transaksi terakhir</h2>
+          <h2>Riwayat transaksi</h2>
           <div class="grup">
             <button type="button" id="unduh" class="tombol garis">Unduh Excel</button>
             <button type="button" id="muat" class="tombol garis">Muat ulang</button>
           </div>
         </div>
         <p class="legenda">Garis warna di kiri menandai member yang sama. <span class="lencana baru">Baru</span> transaksi pertama member, <span class="lencana lama">Ke-2</span> dan seterusnya transaksi berikutnya dari member yang sama.</p>
+        <div class="filter">
+          <input id="cari" type="search" placeholder="Cari No Member atau nama..." autocomplete="off" aria-label="Cari transaksi">
+          <select id="fStatus" aria-label="Filter status"><option value="">Semua status</option><option value="aktif">Aktif saja</option><option value="batal">Dibatalkan</option></select>
+          <select id="fJenis" aria-label="Filter jenis transaksi"><option value="">Semua transaksi</option><option value="baru">Transaksi pertama member</option><option value="ulang">Member berulang (Ke-2 dst)</option></select>
+          <select id="fUrut" aria-label="Urutan"><option value="baru">Terbaru dulu</option><option value="lama">Terlama dulu</option><option value="besar">Nominal terbesar</option><option value="kecil">Nominal terkecil</option></select>
+        </div>
+        <p class="bantuan infoDaftar"><span id="infoDaftar"></span> <button type="button" id="resetFilter" class="tautan" hidden>Reset filter</button></p>
         <div class="scroll">
           <table>
             <thead><tr><th>No Member</th><th>Nama</th><th class="angka">Nominal</th><th class="angka">Total member</th><th></th></tr></thead>
@@ -65,6 +83,7 @@
           </table>
         </div>
         <p id="kosong" class="bantuan">Memuat transaksi...</p>
+        <button type="button" id="lagi" class="tombol garis lagi" hidden>Tampilkan lebih banyak</button>
       </div>
     </section>
 
@@ -141,9 +160,10 @@
   <div id="popupWaktu" class="waktu" hidden></div>
 </dialog>
 
-<script src="config.js?v=11"></script>
-<script src="api.js?v=11"></script>
-<script src="xlsx.js?v=11"></script>
-<script src="admin.js?v=11"></script>
+<script src="config.js?v=15"></script>
+<script src="api.js?v=15"></script>
+<script src="xlsx.js?v=15"></script>
+<script src="sesi.js?v=15"></script>
+<script src="admin.js?v=15"></script>
 </body>
 </html>

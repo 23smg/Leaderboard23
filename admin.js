@@ -1,82 +1,5 @@
-const $ = (id) => document.getElementById(id);
-const rupiah = (n) => 'Rp ' + (Number(n) || 0).toLocaleString('id-ID');
-const VERSI_MINIMAL = 5; // versi Code.gs yang dibutuhkan halaman ini
+const VERSI_MINIMAL = 7; // versi Code.gs yang dibutuhkan halaman ini
 let pendingId = null; // dipakai ulang jika pengiriman gagal, agar tidak dobel
-let pin = ''; // PIN dari layar masuk, hanya disimpan selama tab ini terbuka
-
-async function api(body) {
-  if (!pin) throw new Error('Masuk dulu dengan PIN admin');
-  try {
-    return (await panggilApi({ ...body, pin })).data;
-  } catch (err) {
-    // Code.gs versi lama tidak mengenal aksi baru
-    if (err.message === 'Aksi tidak dikenal') throw new Error('Code.gs di Google belum versi terbaru. Tempel Code.gs terbaru, lalu Deploy > Manage deployments > Edit > New version > Deploy.');
-    throw err;
-  }
-}
-
-// ---------- Pop up ----------
-const IKON = {
-  sukses: '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
-  galat: '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>',
-  tanya: '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9.2a3 3 0 1 1 4.6 2.5c-1 .6-1.6 1.2-1.6 2.3"/><path d="M12 17.6v.1"/></svg>',
-  info: '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 11v6M12 7.2v.1"/></svg>'
-};
-let antreanPopup = Promise.resolve();
-
-/**
- * Menampilkan pop up. Mengembalikan Promise<boolean>: true jika tombol utama ditekan atau tertutup otomatis,
- * false jika dibatalkan (tombol kedua, Esc, atau klik di luar). Pop up ditampilkan satu per satu.
- */
-function popup(opsi) {
-  const hasil = antreanPopup.then(() => tampilPopup(opsi));
-  antreanPopup = hasil.then(() => {}, () => {});
-  return hasil;
-}
-
-function tampilPopup({ tipe = 'info', judul, isi = '', rincian = [], lencana = null, ya = 'OK', tidak = '', bahaya = false, otomatis = 0 }) {
-  return new Promise((selesai) => {
-    const d = $('popup');
-    d.dataset.tipe = tipe;
-    d.setAttribute('role', tipe === 'galat' || tipe === 'tanya' ? 'alertdialog' : 'dialog');
-    $('popupIkon').innerHTML = IKON[tipe] || IKON.info;
-    $('popupJudul').textContent = judul;
-    $('popupIsi').textContent = isi;
-    $('popupIsi').hidden = !isi;
-    $('popupLencana').hidden = !lencana;
-    if (lencana) { $('popupLencana').textContent = lencana.teks; $('popupLencana').className = 'lencana ' + lencana.jenis; }
-    $('popupRincian').replaceChildren(...rincian.map(([k, v]) => {
-      const baris = document.createElement('div');
-      const dt = document.createElement('dt');
-      const dd = document.createElement('dd');
-      dt.textContent = k;
-      dd.textContent = v;
-      baris.append(dt, dd);
-      return baris;
-    }));
-    $('popupRincian').hidden = rincian.length === 0;
-    $('popupTidak').hidden = !tidak;
-    $('popupTidak').textContent = tidak;
-    $('popupYa').textContent = ya;
-    $('popupYa').classList.toggle('bahaya', bahaya);
-    const bar = $('popupWaktu');
-    bar.hidden = !otomatis;
-    bar.style.animation = 'none';
-    if (otomatis) { void bar.offsetWidth; bar.style.animation = `habis ${otomatis}ms linear forwards`; }
-
-    let nilai = false;
-    let timer = 0;
-    const ac = new AbortController();
-    const tutup = (v) => { nilai = v; if (d.open) d.close(); };
-    $('popupYa').addEventListener('click', () => tutup(true), { signal: ac.signal });
-    $('popupTidak').addEventListener('click', () => tutup(false), { signal: ac.signal });
-    d.addEventListener('click', (e) => { if (e.target === d) tutup(false); }, { signal: ac.signal }); // klik di luar kotak
-    d.addEventListener('close', () => { clearTimeout(timer); ac.abort(); selesai(nilai); }, { once: true });
-    d.showModal();
-    (bahaya && tidak ? $('popupTidak') : $('popupYa')).focus();
-    if (otomatis) timer = setTimeout(() => tutup(true), otomatis);
-  });
-}
 
 // ---------- Penanda member ----------
 // Warna tetap untuk satu No Member, sehingga transaksi member yang sama mudah dikenali
@@ -134,7 +57,7 @@ $('noMember').addEventListener('input', () => {
   clearTimeout(timerCek);
   resetMember();
   const no = $('noMember').value.trim();
-  if (!no || !pin) return;
+  if (!no || !Sesi.token) return;
   const token = ++tokenCek;
   timerCek = setTimeout(async () => {
     try {
@@ -200,10 +123,41 @@ function jamTransaksi(waktu) {
   return m ? `${m[3]}/${m[2]} ${m[4]}` : '';
 }
 
+let semuaTx = [];
+let tampilN = 20;
+const HALAMAN = 20;
+const saring = { q: '', status: '', jenis: '', urut: 'baru' };
+
 async function muat() {
-  const list = await api({ action: 'recent' });
-  $('kosong').textContent = 'Belum ada transaksi.';
+  semuaTx = await api({ action: 'recent', semua: true });
+  gambarDaftar();
+}
+
+function hasilSaring() {
+  const q = saring.q.trim().toLowerCase();
+  let list = semuaTx.filter((t) => {
+    if (q && !(String(t.noMember).toLowerCase().includes(q) || String(t.nama).toLowerCase().includes(q))) return false;
+    if (saring.status === 'aktif' && t.status === 'BATAL') return false;
+    if (saring.status === 'batal' && t.status !== 'BATAL') return false;
+    if (saring.jenis === 'baru' && t.ke !== 1) return false;
+    if (saring.jenis === 'ulang' && !(t.ke >= 2)) return false;
+    return true;
+  });
+  if (saring.urut === 'lama') list = list.slice().reverse();
+  else if (saring.urut === 'besar') list = list.slice().sort((x, y) => y.nominal - x.nominal);
+  else if (saring.urut === 'kecil') list = list.slice().sort((x, y) => x.nominal - y.nominal);
+  return list;
+}
+
+function gambarDaftar() {
+  const semuaHasil = hasilSaring();
+  const list = semuaHasil.slice(0, tampilN);
+  const aktif = saring.q || saring.status || saring.jenis || saring.urut !== 'baru';
+  $('kosong').textContent = semuaTx.length ? 'Tidak ada transaksi yang cocok dengan pencarian atau filter.' : 'Belum ada transaksi.';
   $('kosong').hidden = list.length > 0;
+  $('infoDaftar').textContent = semuaTx.length ? `Menampilkan ${list.length} dari ${semuaHasil.length} transaksi` + (aktif ? ` (total ${semuaTx.length})` : '') : '';
+  $('lagi').hidden = semuaHasil.length <= tampilN;
+  $('resetFilter').hidden = !aktif;
   $('recent').replaceChildren(...list.map((t) => {
     const tr = document.createElement('tr');
     const batal = t.status === 'BATAL';
@@ -270,6 +224,19 @@ $('recent').addEventListener('mouseover', (e) => { const tr = e.target.closest('
 $('recent').addEventListener('mouseleave', () => sorot(''));
 $('recent').addEventListener('focusin', (e) => { const tr = e.target.closest('tr'); sorot(tr ? tr.dataset.no : ''); });
 $('recent').addEventListener('focusout', () => sorot(''));
+
+function pasangFilter() {
+  let t;
+  $('cari').addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { saring.q = $('cari').value; tampilN = HALAMAN; gambarDaftar(); }, 120); });
+  [['fStatus', 'status'], ['fJenis', 'jenis'], ['fUrut', 'urut']].forEach(([id, k]) => $(id).addEventListener('change', () => { saring[k] = $(id).value; tampilN = HALAMAN; gambarDaftar(); }));
+  $('lagi').addEventListener('click', () => { tampilN += 50; gambarDaftar(); });
+  $('resetFilter').addEventListener('click', () => {
+    Object.assign(saring, { q: '', status: '', jenis: '', urut: 'baru' });
+    $('cari').value = ''; $('fStatus').value = ''; $('fJenis').value = ''; $('fUrut').value = 'baru';
+    tampilN = HALAMAN; gambarDaftar();
+  });
+}
+pasangFilter();
 
 $('muat').onclick = () => muat().catch((err) => popup({ tipe: 'galat', judul: 'Gagal memuat transaksi', isi: err.message }));
 
@@ -469,40 +436,15 @@ document.querySelectorAll('[data-tab]').forEach((tombol) => {
 });
 if (typeof EVENT === 'object' && EVENT.mall) $('namaMall').textContent = EVENT.mall;
 
-// ---------- Masuk dan keluar ----------
-function tampilkanApp(masuk) {
-  $('login').hidden = masuk;
-  $('app').hidden = !masuk;
-  $('keluar').hidden = !masuk;
-}
-async function cobaMasuk(kode, diam) {
-  $('masuk').disabled = true;
-  try {
-    pin = kode;
-    await api({ action: 'recent' }); // sekalian memeriksa PIN
-    try { sessionStorage.setItem('pinAdmin', kode); } catch (e) { /* abaikan */ }
-    tampilkanApp(true);
+// ---------- Sesi ----------
+const tabTampilan = document.querySelector('[data-tab=formTampilan]');
+mulaiSesi({
+  saatMasuk(user) {
+    const it = user.peran === 'it';
+    tabTampilan.hidden = !it;
+    $('linkIT').hidden = !it;
+    if (!it) { tabTampilan.setAttribute('aria-pressed', 'false'); $('panelInput').hidden = false; $('formTampilan').hidden = true; document.querySelector('[data-tab=panelInput]').setAttribute('aria-pressed', 'true'); }
     muat().catch(() => {});
-  } catch (err) {
-    pin = '';
-    try { sessionStorage.removeItem('pinAdmin'); } catch (e) { /* abaikan */ }
-    if (!diam) {
-      await popup({ tipe: 'galat', judul: 'Tidak bisa masuk', isi: err.message });
-      $('pin').select();
-    }
-  } finally {
-    $('masuk').disabled = false;
   }
-}
-$('login').addEventListener('submit', (e) => { e.preventDefault(); cobaMasuk($('pin').value, false); });
-$('keluar').addEventListener('click', () => {
-  pin = '';
-  $('pin').value = '';
-  try { sessionStorage.removeItem('pinAdmin'); } catch (e) { /* abaikan */ }
-  tampilkanApp(false);
-  $('pin').focus();
 });
-let pinTersimpan = '';
-try { pinTersimpan = sessionStorage.getItem('pinAdmin') || ''; } catch (e) { /* abaikan */ }
-if (pinTersimpan && !masalahConfig()) cobaMasuk(pinTersimpan, true);
 muatTampilan();
