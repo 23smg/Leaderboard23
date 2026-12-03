@@ -1,4 +1,4 @@
-const VERSI_MINIMAL = 7; // versi Code.gs yang dibutuhkan halaman ini
+const VERSI_MINIMAL = 8; // versi Code.gs yang dibutuhkan halaman ini
 let pendingId = null; // dipakai ulang jika pengiriman gagal, agar tidak dobel
 
 // ---------- Penanda member ----------
@@ -361,12 +361,25 @@ function pilih(nama, nilai) {
 const terpilih = (nama) => document.querySelector(`input[name="${nama}"]:checked`).value;
 $('gelap').addEventListener('input', () => { $('nilaiGelap').textContent = $('gelap').value; });
 
+const DASH_BAWAAN = 'Dashboard Admin';
+function terapkanHeader(t) {
+  const judul = typeof t.dash === 'string' && t.dash ? t.dash : DASH_BAWAAN;
+  const sub = typeof t.dashSub === 'string' ? t.dashSub : '';
+  $('judulDash').textContent = judul;
+  document.title = judul;
+  $('namaMall').textContent = sub;
+  $('namaMall').hidden = !sub;
+}
+
 // Tombol aktif hanya setelah pengaturan saat ini terbaca, agar tidak tertimpa
 async function muatTampilan() {
   try {
     const json = await panggilApi();
     if (!json.tampilan) throw new Error('Code.gs masih versi lama. Tempel versi terbaru, lalu deploy versi baru.');
     const t = json.tampilan;
+    terapkanHeader(t);
+    $('dash').value = typeof t.dash === 'string' && t.dash ? t.dash : DASH_BAWAAN;
+    $('dashSub').value = typeof t.dashSub === 'string' ? t.dashSub : '';
     $('versiLama').hidden = (json.versi || 0) >= VERSI_MINIMAL; // Code.gs terbaru mengirim nomor versi
     pilih('tema', ['hangat', 'safir', 'zamrud', 'ungu'].includes(t.tema) ? t.tema : 'hangat');
     fotoUnggahan = t.gambar.startsWith('upload:') ? t.gambar : '';
@@ -403,8 +416,10 @@ $('formTampilan').addEventListener('submit', async (e) => {
     await api({ action: 'setTampilan', tampilan: {
       gaya: 'live', tema: terpilih('tema'), samarkan: $('samarkan').checked,
       gambar: fotoUnggahan || $('gambar').value.trim(), gelap: Number($('gelap').value),
-      judul: $('judul').value.trim(), subjudul: $('subjudul').value.trim()
+      judul: $('judul').value.trim(), subjudul: $('subjudul').value.trim(),
+      dash: $('dash').value.trim(), dashSub: $('dashSub').value.trim()
     } });
+    terapkanHeader({ dash: $('dash').value.trim(), dashSub: $('dashSub').value.trim() });
     popup({ tipe: 'sukses', judul: 'Tampilan diterapkan', isi: 'Layar monitor akan berubah dalam beberapa detik.', otomatis: 3000 });
   } catch (err) {
     popup({ tipe: 'galat', judul: 'Tampilan gagal diterapkan', isi: err.message });
@@ -434,17 +449,27 @@ document.querySelectorAll('[data-tab]').forEach((tombol) => {
     });
   });
 });
-if (typeof EVENT === 'object' && EVENT.mall) $('namaMall').textContent = EVENT.mall;
 
 // ---------- Sesi ----------
-const tabTampilan = document.querySelector('[data-tab=formTampilan]');
+function bukaTab(id) {
+  document.querySelectorAll('[data-tab]').forEach((t) => {
+    t.setAttribute('aria-pressed', String(t.dataset.tab === id));
+    $(t.dataset.tab).hidden = t.dataset.tab !== id;
+  });
+}
 mulaiSesi({
+  setup: true,
   saatMasuk(user) {
+    // Satu halaman untuk semua: menu yang tampil mengikuti level akun
     const it = user.peran === 'it';
-    tabTampilan.hidden = !it;
-    $('linkIT').hidden = !it;
-    if (!it) { tabTampilan.setAttribute('aria-pressed', 'false'); $('panelInput').hidden = false; $('formTampilan').hidden = true; document.querySelector('[data-tab=panelInput]').setAttribute('aria-pressed', 'true'); }
+    document.querySelectorAll('.khususIT').forEach((t) => { t.hidden = !it; });
+    bukaTab('panelInput');
     muat().catch(() => {});
-  }
+    if (it) {
+      muatUser().catch((err) => popup({ tipe: 'galat', judul: 'Gagal memuat pengguna', isi: err.message }));
+      muatLog().catch(() => {});
+    }
+  },
+  saatKeluar() { document.querySelectorAll('.khususIT').forEach((t) => { t.hidden = true; }); }
 });
 muatTampilan();

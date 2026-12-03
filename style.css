@@ -267,3 +267,9 @@ input[type="file"]::file-selector-button:hover { background: var(--cincin); }
   .akun .tombol { flex: 1; }
   .salam .nama { max-width: 200px; }
 }
+
+.masuk h2 + label { margin-top: 22px; }
+.masuk h2 { margin-bottom: 0; }
+
+.tab { flex-wrap: wrap; }
+#uDaftar td:first-child small:last-child { margin-top: 2px; }

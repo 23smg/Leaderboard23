@@ -1,4 +1,4 @@
-// Dipakai bersama oleh halaman staff (index.html) dan halaman admin IT (it.html):
+// Dipakai bersama oleh semua peran (satu halaman index.html):
 // sesi login (email + password), pop up, dialog isian, dan menu akun di header.
 const $ = (id) => document.getElementById(id);
 const rupiah = (n) => 'Rp ' + (Number(n) || 0).toLocaleString('id-ID');
