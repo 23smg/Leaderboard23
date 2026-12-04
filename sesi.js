@@ -265,14 +265,14 @@ function masukSebagai(user) {
   const wajib = Sesi.opsi.peranWajib;
   if (wajib && user.peran !== wajib) {
     $('login').hidden = false;
-    $('app').hidden = true;
+    $('app').hidden = true; $('tab').hidden = true;
     if ($('setup')) $('setup').hidden = true;
     popup({ tipe: 'galat', judul: 'Akses ditolak', isi: 'Halaman ini khusus admin IT. Gunakan akun admin IT, atau kembali ke halaman input belanja.' });
     return;
   }
   $('login').hidden = true;
   if ($('setup')) $('setup').hidden = true;
-  $('app').hidden = false;
+  $('app').hidden = false; $('tab').hidden = false;
   if (Sesi.opsi.saatMasuk) Sesi.opsi.saatMasuk(user);
 }
 
@@ -282,7 +282,7 @@ function keluarLokal() {
   Sesi.user = null;
   hapusSesi();
   tampilHeader(null);
-  $('app').hidden = true;
+  $('app').hidden = true; $('tab').hidden = true;
   $('login').hidden = false;
   if (Sesi.opsi.saatKeluar) Sesi.opsi.saatKeluar();
 }

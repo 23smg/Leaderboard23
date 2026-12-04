@@ -2,23 +2,33 @@
 <html lang="id">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dashboard Admin</title><link rel="stylesheet" href="style.css?v=18">
+<title>Dashboard Admin</title><link rel="stylesheet" href="style.css?v=23">
 </head>
 <body>
 <header class="atas">
-  <div class="isi">
-    <div class="merek"><h1 id="judulDash">Dashboard Admin</h1>
-      <div class="sub"><span id="namaMall" hidden></span><span id="koneksi" class="status" role="status">Memeriksa koneksi...</span></div></div>
-    <div class="menuAtas">
-      <a class="tombol garis" href="display.html" target="_blank" rel="noopener">Buka layar monitor</a>
+  <div class="isi"><div class="bar">
+    <div class="merek">
+      <span class="logo" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></span>
+      <div class="chip"><h1 id="judulDash">Dashboard Admin</h1><span id="namaMall" hidden></span></div>
     </div>
-    <div id="salam" class="akun" hidden>
-      <div class="salam"><span id="salamAvatar" class="avatar" aria-hidden="true"></span>
-        <div class="info"><div class="baris1"><span id="salamNama" class="nama"></span><span id="salamPeran" class="lencana"></span></div><small id="salamEmail"></small></div></div>
-      <button type="button" id="gantiPw" class="tombol garis">Ganti password</button>
-      <button type="button" id="keluar" class="tombol garis">Keluar</button>
+      <nav class="tab" id="tab" aria-label="Menu" hidden>
+      <button type="button" data-tab="panelInput" aria-pressed="true">Input belanja</button>
+      <button type="button" data-tab="panelUser" class="khususIT" aria-pressed="false" hidden>Pengguna</button>
+      <button type="button" data-tab="panelLog" class="khususIT" aria-pressed="false" hidden>Log aktivitas</button>
+      <button type="button" data-tab="panelIklan" class="khususIT" aria-pressed="false" hidden>Iklan layar</button>
+      <button type="button" data-tab="formTampilan" class="khususIT" aria-pressed="false" hidden>Tampilan monitor</button>
+      </nav>
+    <div class="kanan">
+      <span id="koneksi" class="status" role="status">Memeriksa koneksi...</span>
+      <a class="tombol merah" href="display.html" target="_blank" rel="noopener">Buka monitor</a>
+      <div id="salam" class="akun" hidden>
+        <div class="salam"><span id="salamAvatar" class="avatar" aria-hidden="true"></span>
+          <div class="info"><div class="baris1"><span id="salamNama" class="nama"></span><span id="salamPeran" class="lencana"></span></div><small id="salamEmail"></small></div></div>
+        <button type="button" id="gantiPw" class="tombol garis">Ganti password</button>
+        <button type="button" id="keluar" class="tombol garis">Keluar</button>
+      </div>
     </div>
-  </div>
+  </div></div>
 </header>
 
 <main class="isi">
@@ -59,12 +69,18 @@
   </form>
 
   <div id="app" hidden>
-    <nav class="tab">
-      <button type="button" data-tab="panelInput" aria-pressed="true">Input belanja</button>
-      <button type="button" data-tab="panelUser" class="khususIT" aria-pressed="false" hidden>Pengguna</button>
-      <button type="button" data-tab="panelLog" class="khususIT" aria-pressed="false" hidden>Log aktivitas</button>
-      <button type="button" data-tab="formTampilan" class="khususIT" aria-pressed="false" hidden>Tampilan monitor</button>
-    </nav>
+    <div id="beranda">
+      <div class="sapa">
+        <h2 id="sapaJudul">Selamat datang,</h2>
+        <p id="sapaSub">Ringkasan transaksi hari ini.</p>
+      </div>
+      <div class="ringkas" id="ringkas">
+        <div class="stat"><div class="statAtas"><span>Transaksi hari ini</span><div class="mini" id="gTx" aria-hidden="true"></div></div><strong id="sTx">0</strong><small id="dTx"></small></div>
+        <div class="stat"><div class="statAtas"><span>Belanja hari ini</span><div class="mini" id="gNom" aria-hidden="true"></div></div><strong id="sNom">Rp 0</strong><small id="dNom"></small></div>
+        <div class="stat"><div class="statAtas"><span>Member aktif hari ini</span><div class="mini" id="gMem" aria-hidden="true"></div></div><strong id="sMem">0</strong><small id="dMem"></small></div>
+        <div class="stat"><div class="statAtas"><span>Member baru hari ini</span><div class="mini" id="gBaru" aria-hidden="true"></div></div><strong id="sBaru">0</strong><small id="dBaru"></small></div>
+      </div>
+    </div>
 
     <section id="panelInput" class="panel dua">
       <form class="card" id="form">
@@ -87,9 +103,8 @@
         <p class="legenda">Garis warna di kiri menandai member yang sama. <span class="lencana baru">Baru</span> transaksi pertama member, <span class="lencana lama">Ke-2</span> dan seterusnya transaksi berikutnya dari member yang sama.</p>
         <div class="filter">
           <input id="cari" type="search" placeholder="Cari No Member atau nama..." autocomplete="off" aria-label="Cari transaksi">
-          <select id="fStatus" aria-label="Filter status"><option value="">Semua status</option><option value="aktif">Aktif saja</option><option value="batal">Dibatalkan</option></select>
-          <select id="fJenis" aria-label="Filter jenis transaksi"><option value="">Semua transaksi</option><option value="baru">Transaksi pertama member</option><option value="ulang">Member berulang (Ke-2 dst)</option></select>
-          <select id="fUrut" aria-label="Urutan"><option value="baru">Terbaru dulu</option><option value="lama">Terlama dulu</option><option value="besar">Nominal terbesar</option><option value="kecil">Nominal terkecil</option></select>
+          <label class="tgl">Dari tanggal<input id="fDari" type="date" aria-label="Dari tanggal"></label>
+          <label class="tgl">Sampai tanggal<input id="fSampai" type="date" aria-label="Sampai tanggal"></label>
         </div>
         <p class="bantuan infoDaftar"><span id="infoDaftar"></span> <button type="button" id="resetFilter" class="tautan" hidden>Reset filter</button></p>
         <div class="scroll tinggi">
@@ -165,6 +180,54 @@
         </div>
       </div>
     </section>
+
+    <form id="panelIklan" class="panel dua" hidden>
+      <div class="kolom">
+        <div class="card">
+          <h2>Pengaturan iklan</h2>
+          <label class="saklar">
+            <input type="checkbox" id="iklanAktif" role="switch">
+            <span class="geser" aria-hidden="true"></span>
+            <span>Putar iklan di layar monitor <output id="ketIklan">Tidak aktif</output></span>
+          </label>
+          <label for="iklanJeda">Papan peringkat tampil selama (detik)</label>
+          <input id="iklanJeda" type="number" min="10" max="3600" value="60" inputmode="numeric">
+          <p class="bantuan">Setelah waktu ini, layar memutar semua media di daftar satu kali (layar penuh), lalu kembali ke papan peringkat.</p>
+          <div class="grup aksiIklan">
+            <button type="button" id="iklanSimpan" class="utama" disabled>Simpan iklan</button>
+            <a id="iklanPratinjau" class="tombol garis" href="display.html?iklan=sekarang" target="_blank" rel="noopener">Pratinjau di monitor</a>
+          </div>
+          <p class="bantuan" id="iklanStatus" aria-live="polite"></p>
+        </div>
+        <div class="card">
+          <h2>Tambah media</h2>
+          <label for="mJenis">Jenis</label>
+          <select id="mJenis">
+            <option value="gambar">Gambar</option>
+            <option value="video">Video (mp4)</option>
+            <option value="youtube">Video YouTube</option>
+          </select>
+          <div id="mGambarBox">
+            <label for="mBerkas">Pilih gambar</label>
+            <input id="mBerkas" type="file" accept="image/jpeg,image/png,image/webp">
+          </div>
+          <label for="mLink" id="mLinkLabel">Atau link / nama file gambar</label>
+          <input id="mLink" maxlength="400" autocomplete="off" placeholder="iklan/promo.jpg atau https://...">
+          <label for="mNama">Nama <span class="opsional">(untuk Anda, tidak tampil di layar)</span></label>
+          <input id="mNama" maxlength="60" autocomplete="off" placeholder="Promo akhir tahun">
+          <label for="mDurasi" id="mDurasiLabel">Lama tampil (detik)</label>
+          <input id="mDurasi" type="number" min="3" max="600" value="10" inputmode="numeric">
+          <button type="button" id="mTambah" class="tombol garis">Tambahkan ke daftar</button>
+          <div class="panduan" id="mPanduan"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="judul"><h2>Daftar media</h2><span class="bantuan" id="iklanHitung"></span></div>
+        <p class="bantuan">Diputar berurutan dari atas. Perubahan baru berlaku di layar setelah klik <b>Simpan iklan</b>.</p>
+        <ul id="iklanDaftar" class="daftarIklan"></ul>
+        <p id="iklanKosong" class="bantuan">Belum ada media. Tambahkan gambar atau video di sebelah kiri.</p>
+      </div>
+    </form>
 
     <form id="formTampilan" class="panel dua" hidden>
       <div class="kolom">
@@ -247,11 +310,12 @@
   <div id="popupWaktu" class="waktu" hidden></div>
 </dialog>
 
-<script src="config.js?v=18"></script>
-<script src="api.js?v=18"></script>
-<script src="xlsx.js?v=18"></script>
-<script src="sesi.js?v=18"></script>
-<script src="kelola.js?v=18"></script>
-<script src="admin.js?v=18"></script>
+<script src="config.js?v=19"></script>
+<script src="api.js?v=19"></script>
+<script src="xlsx.js?v=19"></script>
+<script src="sesi.js?v=23"></script>
+<script src="kelola.js?v=23"></script>
+<script src="iklan.js?v=23"></script>
+<script src="admin.js?v=23"></script>
 </body>
 </html>

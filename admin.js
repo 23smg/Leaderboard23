@@ -1,4 +1,4 @@
-const VERSI_MINIMAL = 8; // versi Code.gs yang dibutuhkan halaman ini
+const VERSI_MINIMAL = 10; // versi Code.gs yang dibutuhkan halaman ini
 let pendingId = null; // dipakai ulang jika pengiriman gagal, agar tidak dobel
 
 // ---------- Penanda member ----------
@@ -142,7 +142,7 @@ function jamTransaksi(waktu) {
 
 let semuaTx = [];
 const pg = { hal: 0, ukuran: 20 };
-const saring = { q: '', status: '', jenis: '', urut: 'baru' };
+const saring = { q: '', dari: '', sampai: '' };
 
 async function muat() {
   semuaTx = await api({ action: 'recent', semua: true });
@@ -153,22 +153,68 @@ function hasilSaring() {
   const q = saring.q.trim().toLowerCase();
   let list = semuaTx.filter((t) => {
     if (q && !(String(t.noMember).toLowerCase().includes(q) || String(t.nama).toLowerCase().includes(q))) return false;
-    if (saring.status === 'aktif' && t.status === 'BATAL') return false;
-    if (saring.status === 'batal' && t.status !== 'BATAL') return false;
-    if (saring.jenis === 'baru' && t.ke !== 1) return false;
-    if (saring.jenis === 'ulang' && !(t.ke >= 2)) return false;
+    const tgl = String(t.waktu || '').slice(0, 10);
+    if (saring.dari && tgl < saring.dari) return false;
+    if (saring.sampai && tgl > saring.sampai) return false;
     return true;
   });
-  if (saring.urut === 'lama') list = list.slice().reverse();
-  else if (saring.urut === 'besar') list = list.slice().sort((x, y) => y.nominal - x.nominal);
-  else if (saring.urut === 'kecil') list = list.slice().sort((x, y) => x.nominal - y.nominal);
   return list;
 }
 
+// ---------- Ringkasan hari ini (kartu di atas) ----------
+const tglKunci = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function rupiahSingkat(n) {
+  if (n >= 1e9) return `Rp ${(n / 1e9).toFixed(1).replace('.', ',')} M`;
+  if (n >= 1e6) return `Rp ${(n / 1e6).toFixed(1).replace('.', ',')} jt`;
+  return rupiah(n);
+}
+function gambarBatang(id, nilai) {
+  const maks = Math.max(1, ...nilai);
+  $(id).replaceChildren(...nilai.map((v, i) => {
+    const b = document.createElement('i');
+    b.style.height = Math.max(8, Math.round((v / maks) * 100)) + '%';
+    if (i === nilai.length - 1) b.className = 'kini';
+    return b;
+  }));
+}
+function setDelta(id, kini, lalu) {
+  const el = $(id);
+  if (!lalu) { el.textContent = kini ? 'Belum ada pembanding kemarin' : ''; el.className = ''; return; }
+  const p = Math.round(((kini - lalu) / lalu) * 100);
+  el.textContent = `${p >= 0 ? '+' : ''}${p}% dibanding kemarin`;
+  el.className = p >= 0 ? 'naik' : 'turun';
+}
+function gambarRingkas() {
+  const hari = [];
+  for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); hari.push(tglKunci(d)); }
+  const per = Object.fromEntries(hari.map((k) => [k, { tx: 0, nom: 0, mem: new Set(), baru: 0 }]));
+  semuaTx.forEach((t) => {
+    if (t.status === 'BATAL') return;
+    const p = per[String(t.waktu || '').slice(0, 10)];
+    if (!p) return;
+    p.tx++; p.nom += Number(t.nominal) || 0; p.mem.add(t.noMember); if (t.ke === 1) p.baru++;
+  });
+  const hs = hari.map((k) => per[k]);
+  const kini = hs[6], lalu = hs[5];
+  $('sTx').textContent = kini.tx; $('sNom').textContent = rupiahSingkat(kini.nom);
+  $('sMem').textContent = kini.mem.size; $('sBaru').textContent = kini.baru;
+  setDelta('dTx', kini.tx, lalu.tx); setDelta('dNom', kini.nom, lalu.nom);
+  setDelta('dMem', kini.mem.size, lalu.mem.size); setDelta('dBaru', kini.baru, lalu.baru);
+  gambarBatang('gTx', hs.map((x) => x.tx)); gambarBatang('gNom', hs.map((x) => x.nom));
+  gambarBatang('gMem', hs.map((x) => x.mem.size)); gambarBatang('gBaru', hs.map((x) => x.baru));
+}
+function sapaan(user) {
+  const jam = new Date().getHours();
+  const waktu = jam < 11 ? 'pagi' : jam < 15 ? 'siang' : jam < 18 ? 'sore' : 'malam';
+  $('sapaJudul').textContent = `Selamat ${waktu}, ${String(user.nama || '').split(' ')[0]}.`;
+  $('sapaSub').textContent = 'Berikut ringkasan transaksi hari ini.';
+}
+
 function gambarDaftar() {
+  gambarRingkas();
   const semuaHasil = hasilSaring();
   const { potong: list, dari, sampai } = potongHalaman('p', pg, semuaHasil);
-  const aktif = saring.q || saring.status || saring.jenis || saring.urut !== 'baru';
+  const aktif = saring.q || saring.dari || saring.sampai;
   $('kosong').textContent = semuaTx.length ? 'Tidak ada transaksi yang cocok dengan pencarian atau filter.' : 'Belum ada transaksi.';
   $('kosong').hidden = list.length > 0;
   $('infoDaftar').textContent = semuaTx.length ? `Menampilkan ${dari}–${sampai} dari ${semuaHasil.length} transaksi` + (aktif ? ` (total ${semuaTx.length})` : '') : '';
@@ -243,11 +289,11 @@ $('recent').addEventListener('focusout', () => sorot(''));
 function pasangFilter() {
   let t;
   $('cari').addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { saring.q = $('cari').value; pg.hal = 0; gambarDaftar(); }, 120); });
-  [['fStatus', 'status'], ['fJenis', 'jenis'], ['fUrut', 'urut']].forEach(([id, k]) => $(id).addEventListener('change', () => { saring[k] = $(id).value; pg.hal = 0; gambarDaftar(); }));
+  [['fDari', 'dari'], ['fSampai', 'sampai']].forEach(([id, k]) => $(id).addEventListener('change', () => { saring[k] = $(id).value; pg.hal = 0; gambarDaftar(); }));
   pasangPager('p', pg, gambarDaftar);
   $('resetFilter').addEventListener('click', () => {
-    Object.assign(saring, { q: '', status: '', jenis: '', urut: 'baru' });
-    $('cari').value = ''; $('fStatus').value = ''; $('fJenis').value = ''; $('fUrut').value = 'baru';
+    Object.assign(saring, { q: '', dari: '', sampai: '' });
+    $('cari').value = ''; $('fDari').value = ''; $('fSampai').value = '';
     pg.hal = 0; gambarDaftar();
   });
 }
@@ -462,6 +508,7 @@ document.querySelectorAll('[data-tab]').forEach((tombol) => {
       t.setAttribute('aria-pressed', String(t === tombol));
       $(t.dataset.tab).hidden = t !== tombol;
     });
+    $('beranda').hidden = tombol.dataset.tab !== 'panelInput';
   });
 });
 
@@ -471,6 +518,7 @@ function bukaTab(id) {
     t.setAttribute('aria-pressed', String(t.dataset.tab === id));
     $(t.dataset.tab).hidden = t.dataset.tab !== id;
   });
+  $('beranda').hidden = id !== 'panelInput';
 }
 mulaiSesi({
   setup: true,
@@ -478,11 +526,13 @@ mulaiSesi({
     // Satu halaman untuk semua: menu yang tampil mengikuti level akun
     const it = user.peran === 'it';
     document.querySelectorAll('.khususIT').forEach((t) => { t.hidden = !it; });
+    sapaan(user);
     bukaTab('panelInput');
     muat().catch(() => {});
     if (it) {
       muatUser().catch((err) => popup({ tipe: 'galat', judul: 'Gagal memuat pengguna', isi: err.message }));
       muatLog().catch(() => {});
+      muatIklan().catch(() => {});
     }
   },
   saatKeluar() { document.querySelectorAll('.khususIT').forEach((t) => { t.hidden = true; }); }

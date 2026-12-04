@@ -138,10 +138,86 @@ function render(data) {
   sebelumnya = data;
 }
 
+// ---------- Iklan (gambar dan video bergantian dengan papan peringkat) ----------
+let iklanCfg = { aktif: false, jeda: 60, item: [] };
+let sedangIklan = false;
+let mulaiPapan = location.search.includes('iklan=sekarang') ? 0 : Date.now(); // ?iklan=sekarang: pratinjau langsung
+const urlIklan = new Map(); // sumber -> Promise url (gambar unggahan hanya diunduh sekali)
+
+function ambilUrl(m) {
+  if (!m.sumber.startsWith('upload:')) return Promise.resolve(m.sumber);
+  if (!urlIklan.has(m.sumber)) {
+    urlIklan.set(m.sumber, panggilApi(null, '?iklan=' + encodeURIComponent(m.sumber.slice(7)))
+      .then((j) => 'data:image/jpeg;base64,' + j.data)
+      .catch((err) => { urlIklan.delete(m.sumber); throw err; }));
+  }
+  return urlIklan.get(m.sumber);
+}
+function terapkanIklan(c) {
+  if (!c || !Array.isArray(c.item)) return;
+  iklanCfg = c;
+  if (c.aktif) c.item.forEach((m) => { if (m.aktif !== false && m.jenis === 'gambar') ambilUrl(m).catch(() => {}); }); // siapkan lebih awal
+}
+const tunggu = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Menampilkan satu media; selesai saat durasinya habis atau video selesai
+async function tampilkanMedia(m, layer) {
+  let node;
+  let selesai = tunggu(m.durasi * 1000);
+  if (m.jenis === 'gambar') {
+    const url = await ambilUrl(m);
+    node = new Image();
+    await new Promise((ok, gagal) => { node.onload = ok; node.onerror = () => gagal(new Error('Gambar gagal dimuat')); node.src = url; });
+    selesai = tunggu(m.durasi * 1000);
+  } else if (m.jenis === 'video') {
+    node = document.createElement('video');
+    node.muted = true; node.autoplay = true; node.playsInline = true; node.preload = 'auto';
+    selesai = new Promise((ok) => { node.onended = ok; node.onerror = ok; setTimeout(ok, 300000); });
+    node.src = m.sumber;
+    try { await node.play(); } catch (e) { return; }
+  } else {
+    node = document.createElement('iframe');
+    node.allow = 'autoplay; encrypted-media';
+    node.src = 'https://www.youtube-nocookie.com/embed/' + m.sumber + '?autoplay=1&mute=1&controls=0&rel=0&playsinline=1&modestbranding=1';
+  }
+  const lama = Array.from(layer.children);
+  layer.append(node);
+  node.getBoundingClientRect();
+  node.classList.add('tampil');
+  lama.forEach((n) => { n.classList.remove('tampil'); setTimeout(() => n.remove(), 800); });
+  await selesai;
+}
+
+async function putarIklan() {
+  sedangIklan = true;
+  const layer = $('iklan');
+  const daftar = iklanCfg.item.filter((m) => m.aktif !== false);
+  try {
+    layer.classList.add('tampil');
+    for (const m of daftar) {
+      if (!iklanCfg.aktif && !location.search.includes('iklan=sekarang')) break; // dimatikan dari admin
+      try { await tampilkanMedia(m, layer); } catch (err) { console.error(err); }
+    }
+  } finally {
+    layer.classList.remove('tampil');
+    await tunggu(800);
+    layer.replaceChildren();
+    mulaiPapan = Date.now();
+    sedangIklan = false;
+  }
+}
+setInterval(() => {
+  if (sedangIklan || !iklanCfg.item.some((m) => m.aktif !== false)) return;
+  const pratinjau = location.search.includes('iklan=sekarang');
+  if (!iklanCfg.aktif && !pratinjau) return;
+  if (Date.now() - mulaiPapan >= iklanCfg.jeda * 1000) putarIklan();
+}, 1000);
+
 async function refresh() {
   try {
     const json = await panggilApi();
     terapkan(json.tampilan);
+    terapkanIklan(json.iklan);
     render(json.data);
     statusLive(true);
     $('status').textContent = '';
