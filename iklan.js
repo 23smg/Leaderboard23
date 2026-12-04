@@ -1,43 +1,33 @@
 // Menu "Iklan layar": daftar gambar dan video yang diputar bergantian di layar monitor.
 // Khusus admin IT. Gambar diunggah (dikecilkan dulu); video memakai file di folder iklan/ atau link https langsung.
-let iklan = { aktif: false, jeda: 60, item: [] };
+let iklan = { aktif: false, papan: true, jeda: 60, item: [] };
 let iklanKotor = false;                 // ada perubahan yang belum disimpan
-const gambarTertunda = {};              // id sementara -> { data (base64), pratinjau (data URL) }
+const tertunda = {};                    // id sementara -> { jenis, data (base64 gambar) atau berkas (video), pratinjau }
 const NAMA_JENIS = { gambar: 'Gambar', video: 'Video', youtube: 'YouTube' };
+const VIDEO_MAKS_MB = 15;
 
 const PANDUAN = {
-  gambar: '<b>Ukuran ideal 1920 × 1080 px</b> (landscape 16:9), JPG atau PNG. Gambar dikecilkan otomatis agar cepat tampil. Untuk gambar sendiri di GitHub, simpan di folder <b>docs/iklan/</b> lalu tulis <b>iklan/namafile.jpg</b>.',
-  video: 'Video <b>mp4 (H.264), 1920 × 1080, disarankan di bawah 30 MB</b>. Unggah file ke folder <b>docs/iklan/</b> di GitHub lalu tulis <b>iklan/namafile.mp4</b>, atau tempel link https langsung ke file .mp4. Video diputar tanpa suara dan berpindah saat selesai. Video tidak bisa diunggah dari sini karena terlalu besar untuk Google Sheets.',
-  youtube: 'Tempel link video YouTube. Diputar tanpa suara selama durasi yang Anda isi, jadi isi sesuai panjang videonya. Perlu internet di monitor.'
+  gambar: '<b>Ukuran ideal 1920 × 1080 px</b> (landscape 16:9), JPG atau PNG. Gambar dikecilkan otomatis agar cepat tampil.',
+  video: `Video <b>mp4 (H.264), 1920 × 1080, maksimal ${VIDEO_MAKS_MB} MB</b>. Diputar tanpa suara sampai selesai. Untuk video yang lebih besar, kecilkan dulu dengan aplikasi kompres video.`
 };
-
-function idYoutube(teks) {
-  const t = teks.trim();
-  if (/^[\w-]{11}$/.test(t)) return t;
-  const m = t.match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/)([\w-]{11})/);
-  return m ? m[1] : '';
-}
-function sumberValid(jenis, teks) {
-  const t = teks.trim();
-  if (jenis === 'youtube') { const id = idYoutube(t); if (!id) throw new Error('Link YouTube tidak dikenali'); return id; }
-  const ekstensi = jenis === 'video' ? 'mp4|webm' : 'jpe?g|png|webp|gif';
-  if (/^https:\/\//i.test(t)) {
-    if (jenis === 'video' && !/\.(mp4|webm)(\?|$)/i.test(t)) throw new Error('Link video harus langsung ke file .mp4 atau .webm');
-    return t;
-  }
-  const nama = t.replace(/^iklan\//, '');
-  if (!new RegExp('^[\\w.-]+\\.(' + ekstensi + ')$', 'i').test(nama)) throw new Error(jenis === 'video' ? 'Tulis nama file .mp4 di folder iklan, atau link https' : 'Tulis nama file gambar di folder iklan, atau link https');
-  return 'iklan/' + nama;
-}
 
 function aturFormMedia() {
   const j = $('mJenis').value;
-  $('mGambarBox').hidden = j !== 'gambar';
-  $('mLinkLabel').textContent = j === 'gambar' ? 'Atau link / nama file gambar' : j === 'video' ? 'Nama file video atau link .mp4' : 'Link YouTube';
-  $('mLink').placeholder = j === 'gambar' ? 'iklan/promo.jpg atau https://...' : j === 'video' ? 'iklan/promo.mp4 atau https://...' : 'https://youtu.be/...';
-  $('mDurasiLabel').textContent = j === 'video' ? 'Lama tampil maksimal (detik)' : 'Lama tampil (detik)';
-  if (j === 'video' && Number($('mDurasi').value) < 30) $('mDurasi').value = 60;
+  $('mBerkasLabel').textContent = j === 'gambar' ? 'Pilih gambar' : 'Pilih video';
+  $('mBerkas').accept = j === 'gambar' ? 'image/jpeg,image/png,image/webp' : 'video/mp4';
+  $('mBerkas').value = '';
+  $('mDurasiBox').hidden = j === 'video';
   $('mPanduan').innerHTML = PANDUAN[j];
+}
+
+function ketMode() {
+  const p = iklan.papan, i = iklan.aktif;
+  $('ketPapan').textContent = p ? 'Aktif' : 'Mati';
+  $('ketIklan').textContent = i ? 'Aktif' : 'Tidak aktif';
+  $('jedaBox').hidden = !(p && i);
+  $('ketMode').textContent = p && i ? 'Papan peringkat dan iklan tampil bergantian.'
+    : p ? 'Layar hanya menampilkan papan peringkat.'
+    : 'Layar hanya memutar iklan terus-menerus.';
 }
 
 function tandaiKotor(nilai = true) {
@@ -47,15 +37,16 @@ function tandaiKotor(nilai = true) {
 }
 
 function urlMini(m) {
-  if (m.sumber.startsWith('baru:')) return gambarTertunda[m.sumber.slice(5)].pratinjau;
+  if (m.sumber.startsWith('baru:')) return tertunda[m.sumber.slice(5)].pratinjau || '';
   if (m.jenis === 'gambar' && !m.sumber.startsWith('upload:')) return m.sumber;
-  if (m.jenis === 'youtube') return 'https://img.youtube.com/vi/' + m.sumber + '/mqdefault.jpg';
+  if (m.jenis === 'youtube') return 'https://img.youtube.com/vi/' + m.sumber + '/mini.jpg';
   return '';
 }
 
 function gambarIklan() {
   $('iklanAktif').checked = iklan.aktif;
-  $('ketIklan').textContent = iklan.aktif ? 'Aktif' : 'Tidak aktif';
+  $('papanAktif').checked = iklan.papan;
+  ketMode();
   $('iklanJeda').value = iklan.jeda;
   $('iklanKosong').hidden = iklan.item.length > 0;
   const n = iklan.item.length;
@@ -72,7 +63,7 @@ function gambarIklan() {
     const info = document.createElement('div');
     const nama = document.createElement('div');
     nama.className = 'nama';
-    nama.textContent = m.nama || (m.jenis === 'youtube' ? 'Video YouTube' : m.sumber.replace(/^(upload:.*)$/, 'Gambar unggahan'));
+    nama.textContent = m.nama || (m.jenis === 'youtube' ? 'Video YouTube' : m.jenis === 'video' ? 'Video' : 'Gambar');
     const meta = document.createElement('div');
     meta.className = 'meta';
     const jenis = document.createElement('span');
@@ -82,7 +73,8 @@ function gambarIklan() {
     dur.addEventListener('change', () => { m.durasi = Math.min(600, Math.max(3, Math.round(Number(dur.value) || 10))); dur.value = m.durasi; tandaiKotor(); });
     const det = document.createElement('span');
     det.textContent = m.jenis === 'video' ? 'detik maks.' : 'detik';
-    meta.append(jenis, dur, det);
+    if (m.jenis === 'video') meta.append(jenis, Object.assign(document.createElement('span'), { textContent: 'sampai selesai' }));
+    else meta.append(jenis, dur, det);
     if (m.sumber.startsWith('baru:')) { const t = document.createElement('span'); t.className = 'tunda'; t.textContent = 'belum diunggah'; meta.append(t); }
     info.append(nama, meta);
     const ctrl = document.createElement('div');
@@ -110,35 +102,61 @@ async function muatIklan() {
   const json = await panggilApi();
   if (!json.iklan) { $('iklanStatus').textContent = 'Code.gs belum versi terbaru. Tempel versi terbaru lalu deploy versi baru.'; return; }
   iklan = JSON.parse(JSON.stringify(json.iklan));
+  if (iklan.papan === undefined) iklan.papan = true;
   tandaiKotor(false);
   gambarIklan();
 }
 
 $('mJenis').addEventListener('change', aturFormMedia);
-$('iklanAktif').addEventListener('change', () => { iklan.aktif = $('iklanAktif').checked; $('ketIklan').textContent = iklan.aktif ? 'Aktif' : 'Tidak aktif'; tandaiKotor(); });
+$('papanAktif').addEventListener('change', () => {
+  iklan.papan = $('papanAktif').checked;
+  if (!iklan.papan && !iklan.aktif) { iklan.aktif = true; $('iklanAktif').checked = true; } // salah satu harus tetap hidup
+  ketMode(); tandaiKotor();
+});
+$('iklanAktif').addEventListener('change', () => {
+  iklan.aktif = $('iklanAktif').checked;
+  if (!iklan.aktif && !iklan.papan) { iklan.papan = true; $('papanAktif').checked = true; }
+  ketMode(); tandaiKotor();
+});
 $('iklanJeda').addEventListener('change', () => { iklan.jeda = Math.min(3600, Math.max(10, Math.round(Number($('iklanJeda').value) || 60))); $('iklanJeda').value = iklan.jeda; tandaiKotor(); });
+
+// Gambar dikecilkan di browser; video diambil apa adanya dan diunggah per potongan saat disimpan
+function mintaPratinjauVideo(berkas) {
+  return new Promise((ok) => {
+    const url = URL.createObjectURL(berkas);
+    const v = document.createElement('video');
+    v.muted = true; v.preload = 'metadata'; v.src = url;
+    const selesai = (hasil) => { URL.revokeObjectURL(url); ok(hasil); };
+    v.onloadeddata = () => { v.currentTime = Math.min(0.5, (v.duration || 1) / 2); };
+    v.onseeked = () => { const k = document.createElement('canvas'); k.width = 192; k.height = 108; try { k.getContext('2d').drawImage(v, 0, 0, 192, 108); selesai(k.toDataURL('image/jpeg', .7)); } catch (e) { selesai(''); } };
+    v.onerror = () => selesai('');
+    setTimeout(() => selesai(''), 4000);
+  });
+}
 
 $('mTambah').addEventListener('click', async () => {
   try {
     if (iklan.item.length >= 20) throw new Error('Maksimal 20 media. Hapus salah satu dulu.');
     const jenis = $('mJenis').value;
-    const durasi = Math.round(Number($('mDurasi').value));
-    if (!(durasi >= 3 && durasi <= 600)) throw new Error('Lama tampil harus 3 sampai 600 detik');
-    const m = { id: Math.random().toString(36).slice(2, 10), jenis, nama: $('mNama').value.trim(), durasi, aktif: true };
-    const berkas = jenis === 'gambar' ? $('mBerkas').files[0] : null;
-    if (berkas) {
-      $('mTambah').disabled = true;
-      const data = await siapkanFoto(berkas); // dikecilkan: JPEG, sisi terpanjang maks 1920 px
-      const lokal = m.id;
-      gambarTertunda[lokal] = { data: data.split(',')[1], pratinjau: data };
-      m.sumber = 'baru:' + lokal;
-      if (!m.nama) m.nama = berkas.name.replace(/\.[^.]+$/, '').slice(0, 60);
+    const berkas = $('mBerkas').files[0];
+    if (!berkas) throw new Error(jenis === 'gambar' ? 'Pilih gambar dulu' : 'Pilih video dulu');
+    $('mTambah').disabled = true;
+    const id = Math.random().toString(36).slice(2, 10);
+    const m = { id, jenis, nama: berkas.name.replace(/\.[^.]+$/, '').slice(0, 60), aktif: true, sumber: 'baru:' + id };
+    if (jenis === 'gambar') {
+      const durasi = Math.round(Number($('mDurasi').value));
+      if (!(durasi >= 3 && durasi <= 600)) throw new Error('Lama tampil harus 3 sampai 600 detik');
+      m.durasi = durasi;
+      const data = await siapkanFoto(berkas); // JPEG, sisi terpanjang maks 1920 px
+      tertunda[id] = { jenis, data: data.split(',')[1], pratinjau: data };
     } else {
-      if (!$('mLink').value.trim()) throw new Error(jenis === 'gambar' ? 'Pilih gambar atau isi link gambar' : 'Isi link atau nama file');
-      m.sumber = sumberValid(jenis, $('mLink').value);
+      if (!/^video\/mp4$/.test(berkas.type) && !/\.mp4$/i.test(berkas.name)) throw new Error('Format video harus mp4');
+      if (berkas.size > VIDEO_MAKS_MB * 1024 * 1024) throw new Error(`Video ${(berkas.size / 1048576).toFixed(1)} MB, melebihi batas ${VIDEO_MAKS_MB} MB. Kecilkan dulu videonya.`);
+      m.durasi = 60;
+      tertunda[id] = { jenis, berkas, pratinjau: await mintaPratinjauVideo(berkas) };
     }
     iklan.item.push(m);
-    $('mBerkas').value = ''; $('mLink').value = ''; $('mNama').value = '';
+    $('mBerkas').value = '';
     tandaiKotor(); gambarIklan();
   } catch (err) {
     popup({ tipe: 'galat', judul: 'Media belum bisa ditambahkan', isi: err.message });
@@ -147,6 +165,26 @@ $('mTambah').addEventListener('click', async () => {
   }
 });
 
+function acakId() { return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join(''); }
+function keBase64(buf) {
+  let s = '';
+  const blok = 0x8000;
+  for (let i = 0; i < buf.length; i += blok) s += String.fromCharCode.apply(null, buf.subarray(i, i + blok));
+  return btoa(s);
+}
+// Potongan 600 KB (kelipatan 3 byte) per permintaan agar aman dari batas Google
+async function unggahVideo(berkas, tombol) {
+  const id = acakId();
+  const UKURAN = 600 * 1024;
+  const bagian = Math.ceil(berkas.size / UKURAN);
+  for (let no = 0; no < bagian; no++) {
+    const buf = new Uint8Array(await berkas.slice(no * UKURAN, (no + 1) * UKURAN).arrayBuffer());
+    await api({ action: 'uploadIklanBagian', id, no, data: keBase64(buf) });
+    tombol.textContent = `Mengunggah video ${Math.round(((no + 1) / bagian) * 100)}%`;
+  }
+  return 'upload:' + id;
+}
+
 $('iklanSimpan').addEventListener('click', async () => {
   const tombol = $('iklanSimpan');
   tombol.disabled = true;
@@ -154,20 +192,21 @@ $('iklanSimpan').addEventListener('click', async () => {
   try {
     for (const m of iklan.item) {
       if (!m.sumber.startsWith('baru:')) continue;
-      tombol.textContent = 'Mengunggah gambar...';
       const lokal = m.sumber.slice(5);
-      m.sumber = (await api({ action: 'uploadIklan', data: gambarTertunda[lokal].data })).sumber;
-      delete gambarTertunda[lokal];
+      const t = tertunda[lokal];
+      if (t.jenis === 'video') m.sumber = await unggahVideo(t.berkas, tombol);
+      else { tombol.textContent = 'Mengunggah gambar...'; m.sumber = (await api({ action: 'uploadIklan', data: t.data })).sumber; }
+      delete tertunda[lokal];
     }
     tombol.textContent = 'Menyimpan...';
-    const h = await api({ action: 'setIklan', iklan: { aktif: iklan.aktif, jeda: iklan.jeda, item: iklan.item } });
+    const h = await api({ action: 'setIklan', iklan: { aktif: iklan.aktif, papan: iklan.papan, jeda: iklan.jeda, item: iklan.item } });
     iklan = h;
     tandaiKotor(false);
     gambarIklan();
-    popup({ tipe: 'sukses', judul: 'Iklan disimpan', isi: 'Layar monitor akan memakai daftar ini dalam beberapa detik.', otomatis: 3000 });
+    popup({ tipe: 'sukses', judul: 'Pengaturan disimpan', isi: 'Layar monitor akan berubah dalam beberapa detik.', otomatis: 3000 });
   } catch (err) {
     tombol.disabled = false;
-    popup({ tipe: 'galat', judul: 'Iklan gagal disimpan', isi: err.message });
+    popup({ tipe: 'galat', judul: 'Gagal menyimpan', isi: err.message });
   } finally {
     tombol.textContent = teksAwal;
   }

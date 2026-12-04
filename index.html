@@ -2,36 +2,35 @@
 <html lang="id">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dashboard Admin</title><link rel="stylesheet" href="style.css?v=23">
+<title>Dashboard Admin</title><link rel="stylesheet" href="style.css?v=26">
 </head>
 <body>
+<div class="bingkai">
+<aside class="rel" id="tab" aria-label="Menu" hidden>
+  <span class="logoRel" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2.5l3.2 3.2L12 8.9 8.8 5.7 12 2.5zM2.5 12l3.2-3.2L8.9 12l-3.2 3.2L2.5 12zM21.5 12l-3.2 3.2L15.1 12l3.2-3.2 3.2 3.2zM12 21.5l-3.2-3.2L12 15.1l3.2 3.2-3.2 3.2z"/></svg></span>
+  <nav>
+    <button type="button" data-tab="panelInput" aria-pressed="true" title="Input belanja"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg><span class="sr">Input belanja</span></button>
+    <button type="button" data-tab="panelUser" class="khususIT" aria-pressed="false" title="Pengguna" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M17 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.7.7 2.8 2.3 3 5.2"/></svg><span class="sr">Pengguna</span></button>
+    <button type="button" data-tab="panelLog" class="khususIT" aria-pressed="false" title="Log aktivitas" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span class="sr">Log aktivitas</span></button>
+    <button type="button" data-tab="panelIklan" class="khususIT" aria-pressed="false" title="Iklan layar" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="3"/><path d="M10 8.5v4.5l4-2.25z"/><path d="M8 21h8"/></svg><span class="sr">Iklan layar</span></button>
+    <button type="button" data-tab="formTampilan" class="khususIT" aria-pressed="false" title="Tampilan monitor" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sr">Tampilan monitor</span></button>
+  </nav>
+</aside>
+<div class="isi2">
 <header class="atas">
-  <div class="isi"><div class="bar">
-    <div class="merek">
-      <span class="logo" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></span>
-      <div class="chip"><h1 id="judulDash">Dashboard Admin</h1><span id="namaMall" hidden></span></div>
+  <div class="merek"><h1 id="judulDash">Dashboard Admin</h1><span id="namaMall" hidden></span></div>
+  <div class="kanan">
+    <span id="koneksi" class="status" role="status">Memeriksa koneksi...</span>
+    <a class="bulat" href="display.html" target="_blank" rel="noopener" title="Buka layar monitor" aria-label="Buka layar monitor"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="3"/><path d="M8 21h8M12 17v4"/></svg></a>
+    <div id="salam" class="akun" hidden>
+      <div class="salam"><div class="info"><div class="baris1"><span id="salamNama" class="nama"></span><span id="salamPeran" class="lencana"></span></div><small id="salamEmail"></small></div><span id="salamAvatar" class="avatar" aria-hidden="true"></span></div>
+      <button type="button" id="gantiPw" class="bulat" title="Ganti password" aria-label="Ganti password"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></svg><span class="sr">Ganti password</span></button>
+      <button type="button" id="keluar" class="bulat" title="Keluar" aria-label="Keluar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg><span class="sr">Keluar</span></button>
     </div>
-      <nav class="tab" id="tab" aria-label="Menu" hidden>
-      <button type="button" data-tab="panelInput" aria-pressed="true">Input belanja</button>
-      <button type="button" data-tab="panelUser" class="khususIT" aria-pressed="false" hidden>Pengguna</button>
-      <button type="button" data-tab="panelLog" class="khususIT" aria-pressed="false" hidden>Log aktivitas</button>
-      <button type="button" data-tab="panelIklan" class="khususIT" aria-pressed="false" hidden>Iklan layar</button>
-      <button type="button" data-tab="formTampilan" class="khususIT" aria-pressed="false" hidden>Tampilan monitor</button>
-      </nav>
-    <div class="kanan">
-      <span id="koneksi" class="status" role="status">Memeriksa koneksi...</span>
-      <a class="tombol merah" href="display.html" target="_blank" rel="noopener">Buka monitor</a>
-      <div id="salam" class="akun" hidden>
-        <div class="salam"><span id="salamAvatar" class="avatar" aria-hidden="true"></span>
-          <div class="info"><div class="baris1"><span id="salamNama" class="nama"></span><span id="salamPeran" class="lencana"></span></div><small id="salamEmail"></small></div></div>
-        <button type="button" id="gantiPw" class="tombol garis">Ganti password</button>
-        <button type="button" id="keluar" class="tombol garis">Keluar</button>
-      </div>
-    </div>
-  </div></div>
+  </div>
 </header>
 
-<main class="isi">
+<main>
   <div id="peringatan" role="alert" hidden>
     <div><strong>Aplikasi belum tersambung</strong><p id="alasan"></p></div>
     <button type="button" id="cekUlang">Cek lagi</button>
@@ -70,15 +69,46 @@
 
   <div id="app" hidden>
     <div id="beranda">
-      <div class="sapa">
-        <h2 id="sapaJudul">Selamat datang,</h2>
-        <p id="sapaSub">Ringkasan transaksi hari ini.</p>
-      </div>
-      <div class="ringkas" id="ringkas">
-        <div class="stat"><div class="statAtas"><span>Transaksi hari ini</span><div class="mini" id="gTx" aria-hidden="true"></div></div><strong id="sTx">0</strong><small id="dTx"></small></div>
-        <div class="stat"><div class="statAtas"><span>Belanja hari ini</span><div class="mini" id="gNom" aria-hidden="true"></div></div><strong id="sNom">Rp 0</strong><small id="dNom"></small></div>
-        <div class="stat"><div class="statAtas"><span>Member aktif hari ini</span><div class="mini" id="gMem" aria-hidden="true"></div></div><strong id="sMem">0</strong><small id="dMem"></small></div>
-        <div class="stat"><div class="statAtas"><span>Member baru hari ini</span><div class="mini" id="gBaru" aria-hidden="true"></div></div><strong id="sBaru">0</strong><small id="dBaru"></small></div>
+      <div class="atasan">
+        <section class="hero">
+          <div class="heroTeks">
+            <span class="heroLabel">Ringkasan layar monitor</span>
+            <h2 id="sapaJudul">Selamat datang,</h2>
+            <p id="sapaSub">Berikut pratinjau layar monitor.</p>
+            <button type="button" id="heroMulai" class="putih">Input transaksi</button>
+          </div>
+          <div class="heroLayar">
+            <div class="pvLayar" id="pvPapan"><iframe id="pvPapanFrame" title="Pratinjau papan peringkat" tabindex="-1" loading="lazy"></iframe></div>
+            <span id="pvPapanStatus" class="pvLencana"></span>
+          </div>
+          <div class="statBar">
+            <div class="st"><strong id="sTx">0</strong><span><i style="--w:#ffb02e"></i>Transaksi</span></div>
+            <div class="st"><strong id="sMem">0</strong><span><i style="--w:#ff5a8a"></i>Member aktif</span></div>
+            <div class="st"><strong id="sNom">Rp 0</strong><span><i style="--w:#39d98a"></i>Belanja</span></div>
+            <div class="st"><strong id="sBaru">0</strong><span><i style="--w:#6aa8ff"></i>Member baru</span></div>
+            <button type="button" id="heroLanjut" class="bulatHitam" aria-label="Lihat riwayat transaksi"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+          </div>
+        </section>
+        <div class="samping">
+          <section class="kaca pv">
+            <div class="pvAtas"><h3>Layar iklan</h3><span id="pvIklanStatus" class="pvLencana"></span></div>
+            <div class="pvLayar" id="pvIklan"><iframe id="pvIklanFrame" title="Pratinjau iklan" tabindex="-1" loading="lazy"></iframe><div class="pvKosong" id="pvIklanKosong" hidden>Belum ada iklan aktif</div></div>
+          </section>
+          <section class="kaca terakhir">
+            <div class="trKiri">
+              <span class="heroLabel">Belanja hari ini</span>
+              <svg id="spark" viewBox="0 0 120 32" preserveAspectRatio="none" aria-hidden="true"><path d="M0 16h120"/></svg>
+              <strong id="sNomBesar">Rp 0</strong>
+              <small id="sDelta"></small>
+            </div>
+            <div class="trKanan">
+              <span class="heroLabel">Transaksi terakhir</span>
+              <strong id="lastNama">-</strong>
+              <b id="lastNominal"></b>
+              <small id="lastWaktu"></small>
+            </div>
+          </section>
+        </div>
       </div>
     </div>
 
@@ -92,7 +122,7 @@
         <div class="rp"><span>Rp</span><input id="nominal" required inputmode="numeric" autocomplete="off" placeholder="0"></div>
         <button id="simpan" class="utama">Simpan transaksi</button>
       </form>
-      <div class="card">
+      <div class="card" id="kartuRiwayat">
         <div class="judul">
           <h2>Riwayat transaksi</h2>
           <div class="grup">
@@ -184,17 +214,24 @@
     <form id="panelIklan" class="panel dua" hidden>
       <div class="kolom">
         <div class="card">
-          <h2>Pengaturan iklan</h2>
+          <h2>Pengaturan layar monitor</h2>
+          <label class="saklar">
+            <input type="checkbox" id="papanAktif" role="switch" checked>
+            <span class="geser" aria-hidden="true"></span>
+            <span>Tampilkan papan peringkat <output id="ketPapan">Aktif</output></span>
+          </label>
           <label class="saklar">
             <input type="checkbox" id="iklanAktif" role="switch">
             <span class="geser" aria-hidden="true"></span>
-            <span>Putar iklan di layar monitor <output id="ketIklan">Tidak aktif</output></span>
+            <span>Putar iklan <output id="ketIklan">Tidak aktif</output></span>
           </label>
-          <label for="iklanJeda">Papan peringkat tampil selama (detik)</label>
-          <input id="iklanJeda" type="number" min="10" max="3600" value="60" inputmode="numeric">
-          <p class="bantuan">Setelah waktu ini, layar memutar semua media di daftar satu kali (layar penuh), lalu kembali ke papan peringkat.</p>
+          <div id="jedaBox">
+            <label for="iklanJeda">Papan peringkat tampil selama (detik)</label>
+            <input id="iklanJeda" type="number" min="10" max="3600" value="60" inputmode="numeric">
+          </div>
+          <p class="bantuan" id="ketMode"></p>
           <div class="grup aksiIklan">
-            <button type="button" id="iklanSimpan" class="utama" disabled>Simpan iklan</button>
+            <button type="button" id="iklanSimpan" class="utama" disabled>Simpan</button>
             <a id="iklanPratinjau" class="tombol garis" href="display.html?iklan=sekarang" target="_blank" rel="noopener">Pratinjau di monitor</a>
           </div>
           <p class="bantuan" id="iklanStatus" aria-live="polite"></p>
@@ -205,25 +242,20 @@
           <select id="mJenis">
             <option value="gambar">Gambar</option>
             <option value="video">Video (mp4)</option>
-            <option value="youtube">Video YouTube</option>
           </select>
-          <div id="mGambarBox">
-            <label for="mBerkas">Pilih gambar</label>
-            <input id="mBerkas" type="file" accept="image/jpeg,image/png,image/webp">
+          <label for="mBerkas" id="mBerkasLabel">Pilih gambar</label>
+          <input id="mBerkas" type="file" accept="image/jpeg,image/png,image/webp">
+          <div id="mDurasiBox">
+            <label for="mDurasi">Lama tampil (detik)</label>
+            <input id="mDurasi" type="number" min="3" max="600" value="10" inputmode="numeric">
           </div>
-          <label for="mLink" id="mLinkLabel">Atau link / nama file gambar</label>
-          <input id="mLink" maxlength="400" autocomplete="off" placeholder="iklan/promo.jpg atau https://...">
-          <label for="mNama">Nama <span class="opsional">(untuk Anda, tidak tampil di layar)</span></label>
-          <input id="mNama" maxlength="60" autocomplete="off" placeholder="Promo akhir tahun">
-          <label for="mDurasi" id="mDurasiLabel">Lama tampil (detik)</label>
-          <input id="mDurasi" type="number" min="3" max="600" value="10" inputmode="numeric">
           <button type="button" id="mTambah" class="tombol garis">Tambahkan ke daftar</button>
           <div class="panduan" id="mPanduan"></div>
         </div>
       </div>
       <div class="card">
         <div class="judul"><h2>Daftar media</h2><span class="bantuan" id="iklanHitung"></span></div>
-        <p class="bantuan">Diputar berurutan dari atas. Perubahan baru berlaku di layar setelah klik <b>Simpan iklan</b>.</p>
+        <p class="bantuan">Diputar berurutan dari atas. Perubahan baru berlaku di layar setelah klik <b>Simpan</b>.</p>
         <ul id="iklanDaftar" class="daftarIklan"></ul>
         <p id="iklanKosong" class="bantuan">Belum ada media. Tambahkan gambar atau video di sebelah kiri.</p>
       </div>
@@ -294,6 +326,8 @@
     </form>
   </div>
 </main>
+</div>
+</div>
 
 <dialog id="popup" class="popup" aria-labelledby="popupJudul" aria-describedby="popupIsi">
   <div class="badan">
@@ -313,9 +347,9 @@
 <script src="config.js?v=19"></script>
 <script src="api.js?v=19"></script>
 <script src="xlsx.js?v=19"></script>
-<script src="sesi.js?v=23"></script>
-<script src="kelola.js?v=23"></script>
-<script src="iklan.js?v=23"></script>
-<script src="admin.js?v=23"></script>
+<script src="sesi.js?v=26"></script>
+<script src="kelola.js?v=26"></script>
+<script src="iklan.js?v=26"></script>
+<script src="admin.js?v=26"></script>
 </body>
 </html>

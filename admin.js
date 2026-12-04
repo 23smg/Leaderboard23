@@ -1,4 +1,4 @@
-const VERSI_MINIMAL = 10; // versi Code.gs yang dibutuhkan halaman ini
+const VERSI_MINIMAL = 11; // versi Code.gs yang dibutuhkan halaman ini
 let pendingId = null; // dipakai ulang jika pengiriman gagal, agar tidak dobel
 
 // ---------- Penanda member ----------
@@ -161,53 +161,73 @@ function hasilSaring() {
   return list;
 }
 
-// ---------- Ringkasan hari ini (kartu di atas) ----------
+// ---------- Ringkasan hari ini di beranda ----------
 const tglKunci = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 function rupiahSingkat(n) {
   if (n >= 1e9) return `Rp ${(n / 1e9).toFixed(1).replace('.', ',')} M`;
   if (n >= 1e6) return `Rp ${(n / 1e6).toFixed(1).replace('.', ',')} jt`;
+  if (n >= 1e5) return `Rp ${Math.round(n / 1e3)} rb`;
   return rupiah(n);
-}
-function gambarBatang(id, nilai) {
-  const maks = Math.max(1, ...nilai);
-  $(id).replaceChildren(...nilai.map((v, i) => {
-    const b = document.createElement('i');
-    b.style.height = Math.max(8, Math.round((v / maks) * 100)) + '%';
-    if (i === nilai.length - 1) b.className = 'kini';
-    return b;
-  }));
-}
-function setDelta(id, kini, lalu) {
-  const el = $(id);
-  if (!lalu) { el.textContent = kini ? 'Belum ada pembanding kemarin' : ''; el.className = ''; return; }
-  const p = Math.round(((kini - lalu) / lalu) * 100);
-  el.textContent = `${p >= 0 ? '+' : ''}${p}% dibanding kemarin`;
-  el.className = p >= 0 ? 'naik' : 'turun';
 }
 function gambarRingkas() {
   const hari = [];
   for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); hari.push(tglKunci(d)); }
   const per = Object.fromEntries(hari.map((k) => [k, { tx: 0, nom: 0, mem: new Set(), baru: 0 }]));
-  semuaTx.forEach((t) => {
-    if (t.status === 'BATAL') return;
+  const aktifTx = semuaTx.filter((t) => t.status !== 'BATAL');
+  aktifTx.forEach((t) => {
     const p = per[String(t.waktu || '').slice(0, 10)];
     if (!p) return;
     p.tx++; p.nom += Number(t.nominal) || 0; p.mem.add(t.noMember); if (t.ke === 1) p.baru++;
   });
   const hs = hari.map((k) => per[k]);
   const kini = hs[6], lalu = hs[5];
-  $('sTx').textContent = kini.tx; $('sNom').textContent = rupiahSingkat(kini.nom);
-  $('sMem').textContent = kini.mem.size; $('sBaru').textContent = kini.baru;
-  setDelta('dTx', kini.tx, lalu.tx); setDelta('dNom', kini.nom, lalu.nom);
-  setDelta('dMem', kini.mem.size, lalu.mem.size); setDelta('dBaru', kini.baru, lalu.baru);
-  gambarBatang('gTx', hs.map((x) => x.tx)); gambarBatang('gNom', hs.map((x) => x.nom));
-  gambarBatang('gMem', hs.map((x) => x.mem.size)); gambarBatang('gBaru', hs.map((x) => x.baru));
+  $('sTx').textContent = kini.tx; $('sMem').textContent = kini.mem.size;
+  $('sNom').textContent = rupiahSingkat(kini.nom); $('sBaru').textContent = kini.baru;
+  $('sNomBesar').textContent = rupiah(kini.nom);
+  const delta = $('sDelta');
+  if (lalu.nom) { const p = Math.round(((kini.nom - lalu.nom) / lalu.nom) * 100); delta.textContent = `${p >= 0 ? '+' : ''}${p}% dari kemarin`; delta.className = p >= 0 ? 'naik' : 'turun'; }
+  else { delta.textContent = kini.nom ? 'Belum ada pembanding kemarin' : ''; delta.className = ''; }
+  // garis kecil belanja 7 hari
+  const maks = Math.max(1, ...hs.map((x) => x.nom));
+  const titik = hs.map((x, i) => `${(i / 6) * 120},${30 - (x.nom / maks) * 26}`);
+  $('spark').innerHTML = `<path d="M${titik.join(' L')}" />`;
+  const t = aktifTx[0]; // daftar terbaru lebih dulu
+  $('lastNama').textContent = t ? t.nama : '-';
+  $('lastNominal').textContent = t ? rupiah(t.nominal) : '';
+  $('lastWaktu').textContent = t ? `${t.noMember} · ${jamTransaksi(t.waktu)}` : 'Belum ada transaksi';
 }
+
+// ---------- Pratinjau layar monitor di beranda ----------
+function skalaPratinjau() {
+  document.querySelectorAll('.pvLayar').forEach((el) => {
+    const f = el.querySelector('iframe');
+    if (f && el.clientWidth) f.style.transform = `scale(${el.clientWidth / 1920})`;
+  });
+}
+window.addEventListener('resize', skalaPratinjau);
+
+async function muatPratinjau() {
+  // Iframe dimuat sekali per login; memakai halaman monitor yang sama persis dengan layar aslinya
+  const papan = $('pvPapanFrame'), iklanF = $('pvIklanFrame');
+  if (!papan.getAttribute('src')) { papan.src = 'display.html?iklan=mati'; iklanF.src = 'display.html?iklan=terus'; }
+  skalaPratinjau();
+  const json = await panggilApi();
+  const c = json.iklan || { aktif: false, papan: true, item: [] };
+  const n = (c.item || []).filter((m) => m.aktif !== false).length;
+  const papanHidup = c.papan !== false;
+  $('pvPapanStatus').textContent = papanHidup ? (c.aktif && n ? 'Tampil bergantian dengan iklan' : 'Tampil terus') : 'Mati';
+  $('pvPapanStatus').className = 'pvLencana' + (papanHidup ? ' hidup' : '');
+  $('pvIklanStatus').textContent = c.aktif && n ? `${n} media aktif` : 'Mati';
+  $('pvIklanStatus').className = 'pvLencana' + (c.aktif && n ? ' hidup' : '');
+  $('pvIklanKosong').hidden = n > 0;
+  $('pvIklanFrame').hidden = n === 0;
+}
+
 function sapaan(user) {
   const jam = new Date().getHours();
   const waktu = jam < 11 ? 'pagi' : jam < 15 ? 'siang' : jam < 18 ? 'sore' : 'malam';
   $('sapaJudul').textContent = `Selamat ${waktu}, ${String(user.nama || '').split(' ')[0]}.`;
-  $('sapaSub').textContent = 'Berikut ringkasan transaksi hari ini.';
+  $('sapaSub').textContent = 'Berikut pratinjau layar monitor.';
 }
 
 function gambarDaftar() {
@@ -432,6 +452,9 @@ function terapkanHeader(t) {
   $('namaMall').hidden = !sub;
 }
 
+$('heroMulai').addEventListener('click', () => { $('noMember').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('noMember').focus({ preventScroll: true }); });
+$('heroLanjut').addEventListener('click', () => $('kartuRiwayat').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+
 // Tombol aktif hanya setelah pengaturan saat ini terbaca, agar tidak tertimpa
 async function muatTampilan() {
   try {
@@ -509,6 +532,7 @@ document.querySelectorAll('[data-tab]').forEach((tombol) => {
       $(t.dataset.tab).hidden = t !== tombol;
     });
     $('beranda').hidden = tombol.dataset.tab !== 'panelInput';
+    if (tombol.dataset.tab === 'panelInput') skalaPratinjau();
   });
 });
 
@@ -519,6 +543,7 @@ function bukaTab(id) {
     $(t.dataset.tab).hidden = t.dataset.tab !== id;
   });
   $('beranda').hidden = id !== 'panelInput';
+  if (id === 'panelInput') skalaPratinjau();
 }
 mulaiSesi({
   setup: true,
@@ -527,6 +552,7 @@ mulaiSesi({
     const it = user.peran === 'it';
     document.querySelectorAll('.khususIT').forEach((t) => { t.hidden = !it; });
     sapaan(user);
+    muatPratinjau().catch(() => {});
     bukaTab('panelInput');
     muat().catch(() => {});
     if (it) {
