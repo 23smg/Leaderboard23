@@ -10,6 +10,8 @@ body { height: 100vh; overflow: hidden; background: var(--dasar); color: #fff; f
 body[data-tema="safir"] { --t1: #1a4a9a; --t2: #0d6fa8; --t3: #231a6b; --dasar: #070d24; }
 body[data-tema="zamrud"] { --t1: #0f7a58; --t2: #3b6b17; --t3: #0b4b49; --dasar: #04140f; }
 body[data-tema="ungu"] { --t1: #6a2bb8; --t2: #b02a73; --t3: #2b2f9c; --dasar: #120a26; }
+#latar { transition: opacity .4s ease; }
+body.memuat #latar { opacity: 0; }
 #foto { position: absolute; inset: 0; background: center / cover no-repeat; }
 .berfoto #foto::after { content: ''; position: absolute; inset: 0; background: rgba(0,0,0,var(--gelap, .45)); }
 

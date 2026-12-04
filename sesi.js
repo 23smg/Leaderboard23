@@ -85,6 +85,35 @@ function tampilPopup({ tipe = 'info', judul, isi = '', rincian = [], lencana = n
 }
 
 
+// ---------- Notifikasi kecil (tidak menghalangi layar) ----------
+function toast({ tipe = 'info', judul = '', isi = '', otomatis = 0 }) {
+  let area = $('toastArea');
+  if (!area) {
+    area = document.createElement('div');
+    area.id = 'toastArea';
+    area.setAttribute('aria-live', 'polite');
+    document.body.appendChild(area);
+  }
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = '<span class="ikonToast" aria-hidden="true"></span><div class="isiToast"><strong></strong><p></p></div><button type="button" aria-label="Tutup">×</button>';
+  area.appendChild(el);
+  let timer;
+  const h = {
+    ubah(o) {
+      if (o.tipe) el.dataset.tipe = o.tipe;
+      if (o.judul !== undefined) el.querySelector('strong').textContent = o.judul;
+      if (o.isi !== undefined) { const p = el.querySelector('p'); p.textContent = o.isi; p.hidden = !o.isi; }
+      clearTimeout(timer);
+      if (o.otomatis) timer = setTimeout(h.tutup, o.otomatis);
+    },
+    tutup() { clearTimeout(timer); el.remove(); }
+  };
+  el.querySelector('button').onclick = h.tutup;
+  h.ubah({ tipe, judul, isi, otomatis });
+  return h;
+}
+
 // ---------- Dialog isian ----------
 (function suntikDialog() {
   const d = document.createElement('dialog');

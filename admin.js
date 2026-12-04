@@ -88,34 +88,51 @@ $('form').addEventListener('submit', async (e) => {
     lencana: infoMember ? { jenis: lama ? 'lama' : 'baru', teks: lama ? (ke ? teksUrutan(ke) : 'MEMBER TERDAFTAR') : 'MEMBER BARU' } : null
   });
   if (!setuju) return;
-  pendingId = pendingId || crypto.randomUUID();
-  $('simpan').disabled = true;
+  // Simpan di latar belakang: formulir langsung kosong agar kasir bisa lanjut input, hasilnya muncul sebagai notifikasi
+  const id = crypto.randomUUID();
+  const tinjau = toast({ tipe: 'proses', judul: 'Menyimpan transaksi...', isi: `${data.noMember.toUpperCase()} · ${data.nama} · ${rupiah(data.nominal)}` });
+  ['nama', 'nominal', 'noMember'].forEach((f) => { $(f).value = ''; });
+  resetMember();
+  $('noMember').focus();
+  antreanSimpan = antreanSimpan.then(() => kirimTransaksi(id, data, tinjau));
+});
+
+let antreanSimpan = Promise.resolve(); // transaksi dikirim berurutan agar urutannya sama dengan input
+
+async function kirimTransaksi(id, data, tinjau) {
   try {
-    const hasil = await api({ action: 'add', id: pendingId, ...data });
-    pendingId = null;
-    ['nama', 'nominal', 'noMember'].forEach((f) => { $(f).value = ''; });
-    resetMember();
+    let hasil;
+    try {
+      hasil = await api({ action: 'add', id, ...data });
+    } catch (err) {
+      if (!/^Tidak bisa tersambung/.test(err.message)) throw err;
+      await new Promise((r) => setTimeout(r, 1200));
+      hasil = await api({ action: 'add', id, ...data }); // id sama, jadi tidak tercatat dobel
+    }
     muat().catch(() => {});
     if (hasil.duplicate) {
-      popup({ tipe: 'info', judul: 'Sudah tersimpan', isi: 'Transaksi ini sudah tersimpan sebelumnya, tidak dicatat dua kali.', otomatis: 3500 }).then(() => $('noMember').focus());
-    } else {
-      // Code.gs versi lama tidak mengirim total member, jadi bagian ini dibuat tahan data kosong
-      const ada = typeof hasil.total === 'number';
-      const baru = hasil.baru === true;
-      const urut = typeof hasil.ke === 'number' ? hasil.ke : 0;
-      const detail = [['No Member', data.noMember.toUpperCase()], ['Nama', hasil.nama || data.nama], ['Nominal ditambahkan', rupiah(data.nominal)]];
-      if (ada) detail.push(['Total member', rupiah(hasil.total)]);
-      popup({
-        tipe: 'sukses', judul: 'Transaksi tersimpan', rincian: detail, otomatis: 3500,
-        lencana: typeof hasil.baru === 'boolean' ? { jenis: baru ? 'baru' : 'lama', teks: baru ? 'MEMBER BARU' : (urut ? teksUrutan(urut) : 'MEMBER TERDAFTAR') } : null
-      }).then(() => $('noMember').focus());
+      tinjau.ubah({ tipe: 'info', judul: 'Sudah tersimpan sebelumnya', isi: 'Transaksi ini tidak dicatat dua kali.', otomatis: 6000 });
+      return;
     }
+    // Code.gs versi lama tidak mengirim total member, jadi bagian ini dibuat tahan data kosong
+    const baru = hasil.baru === true;
+    const urut = typeof hasil.ke === 'number' ? hasil.ke : 0;
+    const baris = [`${data.noMember.toUpperCase()} · ${hasil.nama || data.nama} · +${rupiah(data.nominal)}`];
+    if (typeof hasil.total === 'number') baris.push(`Total member ${rupiah(hasil.total)}`);
+    if (typeof hasil.baru === 'boolean') baris.push(baru ? 'MEMBER BARU' : (urut ? teksUrutan(urut) : 'MEMBER TERDAFTAR'));
+    tinjau.ubah({ tipe: 'sukses', judul: 'Transaksi tersimpan', isi: baris.join('\n'), otomatis: 7000 });
   } catch (err) {
-    popup({ tipe: 'galat', judul: 'Transaksi gagal disimpan', isi: err.message });
-  } finally {
-    $('simpan').disabled = false;
+    tinjau.tutup();
+    const ulang = await popup({
+      tipe: 'tanya', judul: 'Transaksi gagal disimpan', isi: err.message, ya: 'Isi ulang formulir', tidak: 'Tutup', bahaya: true,
+      rincian: [['No Member', data.noMember.toUpperCase()], ['Nama', data.nama], ['Nominal', rupiah(data.nominal)]]
+    });
+    if (ulang && !$('noMember').value && !$('nama').value && !$('nominal').value) {
+      $('noMember').value = data.noMember; $('nama').value = data.nama; $('nominal').value = String(data.nominal).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      $('noMember').dispatchEvent(new Event('input', { bubbles: true }));
+    }
   }
-});
+}
 
 // ---------- Daftar transaksi ----------
 function jamTransaksi(waktu) {

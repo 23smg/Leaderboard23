@@ -87,15 +87,24 @@ function terapkan(t) {
   document.body.dataset.tema = tema;
   document.body.classList.toggle('berfoto', Boolean(gambar));
   document.body.style.setProperty('--gelap', gelap / 100);
+  document.body.classList.remove('memuat');
+  try { localStorage.setItem('tampilanTerakhir', JSON.stringify({ tema, gambar, gelap, judul, sub })); } catch (e) { /* penyimpanan penuh atau diblokir */ }
   pasangFoto(gambar, tanda);
 }
 
 async function pasangFoto(gambar, tanda) {
   const set = (url) => { $('foto').style.backgroundImage = url ? `url(${JSON.stringify(url)})` : ''; };
   if (!gambar.startsWith('upload:')) { set(gambar); return; }
+  // Id foto unggahan tidak pernah berubah isinya, jadi salinan di perangkat ini aman dipakai langsung
+  try {
+    const f = JSON.parse(localStorage.getItem('fotoTerakhir') || 'null');
+    if (f && f.id === gambar) { set(f.url); return; }
+  } catch (e) { /* abaikan */ }
   try {
     const json = await panggilApi(null, '?gambar=' + encodeURIComponent(gambar.slice(7)));
-    if (tanda === tampilanAktif) set('data:image/jpeg;base64,' + json.data);
+    const url = 'data:image/jpeg;base64,' + json.data;
+    if (tanda === tampilanAktif) set(url);
+    try { localStorage.setItem('fotoTerakhir', JSON.stringify({ id: gambar, url })); } catch (e) { /* abaikan */ }
   } catch (err) {
     console.error(err);
     if (tanda === tampilanAktif) tampilanAktif = ''; // dicoba lagi pada pengecekan berikutnya
@@ -146,6 +155,11 @@ async function refresh() {
 }
 if (document.fonts) document.fonts.ready.then(paskanJudul);
 render([]);
-terapkan();
+// Judul tersimpan terakhir langsung dipakai; latar sudah dipasang oleh skrip di display.html
+try {
+  const c = JSON.parse(localStorage.getItem('tampilanTerakhir') || 'null');
+  if (c && c.judul) setJudul(c.judul, typeof c.sub === 'string' ? c.sub : '');
+  else setJudul(teks.judul || 'TOP SPENDER', teks.mall !== undefined ? teks.mall : '');
+} catch (e) { setJudul(teks.judul || 'TOP SPENDER', teks.mall !== undefined ? teks.mall : ''); }
 refresh();
 document.body.ondblclick = () => document.documentElement.requestFullscreen();

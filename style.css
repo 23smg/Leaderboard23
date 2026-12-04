@@ -273,3 +273,18 @@ input[type="file"]::file-selector-button:hover { background: var(--cincin); }
 
 .tab { flex-wrap: wrap; }
 #uDaftar td:first-child small:last-child { margin-top: 2px; }
+
+/* ============ Notifikasi kecil ============ */
+#toastArea { position: fixed; right: 20px; bottom: 20px; z-index: 50; display: flex; flex-direction: column; gap: 10px; width: min(360px, calc(100vw - 32px)); pointer-events: none; }
+.toast { pointer-events: auto; display: flex; align-items: flex-start; gap: 12px; padding: 14px 14px 14px 16px; border-radius: 14px; background: #fff; border: 1px solid var(--tepi); box-shadow: 0 12px 36px rgba(14,22,48,.22); animation: muncul .2s ease-out; }
+.toast .isiToast { flex: 1; min-width: 0; }
+.toast strong { display: block; font-size: 14.5px; color: var(--ink); }
+.toast p { margin-top: 2px; font-size: 13px; line-height: 1.45; color: var(--redup); white-space: pre-line; overflow-wrap: anywhere; }
+.toast button { flex: none; border: 0; background: none; font-size: 20px; line-height: 1; color: var(--samar); cursor: pointer; }
+.ikonToast { flex: none; width: 22px; height: 22px; margin-top: 1px; border-radius: 50%; background: var(--primer); }
+.toast[data-tipe="proses"] .ikonToast { background: none; border: 3px solid var(--cincin); border-top-color: var(--primer); animation: putar .7s linear infinite; }
+.toast[data-tipe="sukses"] { border-color: #b7e4cf; }
+.toast[data-tipe="sukses"] .ikonToast { background: var(--sukses) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 14px no-repeat; }
+.toast[data-tipe="info"] .ikonToast { background: var(--waspada); }
+@keyframes putar { to { transform: rotate(360deg); } }
+@media (max-width: 640px) { #toastArea { right: 16px; bottom: 16px; } }
