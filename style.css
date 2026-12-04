@@ -288,3 +288,14 @@ input[type="file"]::file-selector-button:hover { background: var(--cincin); }
 .toast[data-tipe="info"] .ikonToast { background: var(--waspada); }
 @keyframes putar { to { transform: rotate(360deg); } }
 @media (max-width: 640px) { #toastArea { right: 16px; bottom: 16px; } }
+
+/* ============ Daftar panjang: tinggi tetap, judul kolom menempel, halaman ============ */
+.scroll.tinggi { max-height: min(560px, 64vh); overflow: auto; border: 1px solid var(--tepi); border-radius: 12px; }
+.scroll.tinggi thead th { position: sticky; top: 0; z-index: 1; background: #f7f9fd; box-shadow: 0 1px 0 var(--tepi); }
+.scroll.tinggi tbody tr:last-child td { border-bottom: 0; }
+.pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; font-size: 13.5px; color: var(--redup); font-weight: 600; }
+.pager .tombol { padding: 7px 12px; font-size: 13px; }
+.pager .tombol:disabled { opacity: .4; }
+.pager select { width: auto; padding: 7px 32px 7px 12px; font-size: 13px; }
+@media (min-width: 861px) { #panelInput > #form { position: sticky; top: 16px; } }
+@media (max-width: 640px) { .pager { justify-content: center; } .pager select { order: 3; } .scroll.tinggi { max-height: 60vh; } }

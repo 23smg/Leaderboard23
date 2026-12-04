@@ -98,9 +98,8 @@ $('formUser').addEventListener('submit', async (e) => {
 $('uMuat').addEventListener('click', () => muatUser().catch(galatPopup('Gagal memuat pengguna')));
 
 // ---------- Log aktivitas ----------
-const HALAMAN_LOG = 50;
 let semuaLog = [];
-let tampilLog = HALAMAN_LOG;
+const pgLog = { hal: 0, ukuran: 50 };
 const saringLog = { q: '', aksi: '', user: '', tgl: '' };
 const JENIS_AKSI = {
   'Gagal masuk': 'batal', 'Batalkan transaksi': 'batal', 'Input transaksi': 'baru',
@@ -132,12 +131,11 @@ function hasilLog() {
 }
 function gambarLog() {
   const hasil = hasilLog();
-  const tampil = hasil.slice(0, tampilLog);
+  const { potong: tampil, dari, sampai } = potongHalaman('l', pgLog, hasil);
   const aktif = saringLog.q || saringLog.aksi || saringLog.user || saringLog.tgl;
   $('lKosong').textContent = semuaLog.length ? 'Tidak ada aktivitas yang cocok dengan pencarian atau filter.' : 'Belum ada aktivitas tercatat.';
   $('lKosong').hidden = tampil.length > 0;
-  $('lInfo').textContent = semuaLog.length ? `Menampilkan ${tampil.length} dari ${hasil.length} aktivitas` + (aktif ? ` (total ${semuaLog.length})` : '') : '';
-  $('lLagi').hidden = hasil.length <= tampilLog;
+  $('lInfo').textContent = semuaLog.length ? `Menampilkan ${dari}–${sampai} dari ${hasil.length} aktivitas` + (aktif ? ` (total ${semuaLog.length})` : '') : '';
   $('lReset').hidden = !aktif;
   $('lDaftar').replaceChildren(...tampil.map((l) => {
     const tr = document.createElement('tr');
@@ -153,13 +151,13 @@ function gambarLog() {
 }
 (function pasangFilterLog() {
   let t;
-  $('lCari').addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { saringLog.q = $('lCari').value; tampilLog = HALAMAN_LOG; gambarLog(); }, 120); });
-  [['lAksi', 'aksi'], ['lUser', 'user'], ['lTanggal', 'tgl']].forEach(([id, k]) => $(id).addEventListener('change', () => { saringLog[k] = $(id).value; tampilLog = HALAMAN_LOG; gambarLog(); }));
-  $('lLagi').addEventListener('click', () => { tampilLog += 100; gambarLog(); });
+  $('lCari').addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { saringLog.q = $('lCari').value; pgLog.hal = 0; gambarLog(); }, 120); });
+  [['lAksi', 'aksi'], ['lUser', 'user'], ['lTanggal', 'tgl']].forEach(([id, k]) => $(id).addEventListener('change', () => { saringLog[k] = $(id).value; pgLog.hal = 0; gambarLog(); }));
+  pasangPager('l', pgLog, gambarLog);
   $('lReset').addEventListener('click', () => {
     Object.assign(saringLog, { q: '', aksi: '', user: '', tgl: '' });
     ['lCari', 'lAksi', 'lUser', 'lTanggal'].forEach((id) => { $(id).value = ''; });
-    tampilLog = HALAMAN_LOG; gambarLog();
+    pgLog.hal = 0; gambarLog();
   });
 })();
 $('lMuat').addEventListener('click', () => muatLog().catch(galatPopup('Gagal memuat log')));

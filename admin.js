@@ -141,8 +141,7 @@ function jamTransaksi(waktu) {
 }
 
 let semuaTx = [];
-let tampilN = 20;
-const HALAMAN = 20;
+const pg = { hal: 0, ukuran: 20 };
 const saring = { q: '', status: '', jenis: '', urut: 'baru' };
 
 async function muat() {
@@ -168,12 +167,11 @@ function hasilSaring() {
 
 function gambarDaftar() {
   const semuaHasil = hasilSaring();
-  const list = semuaHasil.slice(0, tampilN);
+  const { potong: list, dari, sampai } = potongHalaman('p', pg, semuaHasil);
   const aktif = saring.q || saring.status || saring.jenis || saring.urut !== 'baru';
   $('kosong').textContent = semuaTx.length ? 'Tidak ada transaksi yang cocok dengan pencarian atau filter.' : 'Belum ada transaksi.';
   $('kosong').hidden = list.length > 0;
-  $('infoDaftar').textContent = semuaTx.length ? `Menampilkan ${list.length} dari ${semuaHasil.length} transaksi` + (aktif ? ` (total ${semuaTx.length})` : '') : '';
-  $('lagi').hidden = semuaHasil.length <= tampilN;
+  $('infoDaftar').textContent = semuaTx.length ? `Menampilkan ${dari}–${sampai} dari ${semuaHasil.length} transaksi` + (aktif ? ` (total ${semuaTx.length})` : '') : '';
   $('resetFilter').hidden = !aktif;
   $('recent').replaceChildren(...list.map((t) => {
     const tr = document.createElement('tr');
@@ -244,13 +242,13 @@ $('recent').addEventListener('focusout', () => sorot(''));
 
 function pasangFilter() {
   let t;
-  $('cari').addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { saring.q = $('cari').value; tampilN = HALAMAN; gambarDaftar(); }, 120); });
-  [['fStatus', 'status'], ['fJenis', 'jenis'], ['fUrut', 'urut']].forEach(([id, k]) => $(id).addEventListener('change', () => { saring[k] = $(id).value; tampilN = HALAMAN; gambarDaftar(); }));
-  $('lagi').addEventListener('click', () => { tampilN += 50; gambarDaftar(); });
+  $('cari').addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { saring.q = $('cari').value; pg.hal = 0; gambarDaftar(); }, 120); });
+  [['fStatus', 'status'], ['fJenis', 'jenis'], ['fUrut', 'urut']].forEach(([id, k]) => $(id).addEventListener('change', () => { saring[k] = $(id).value; pg.hal = 0; gambarDaftar(); }));
+  pasangPager('p', pg, gambarDaftar);
   $('resetFilter').addEventListener('click', () => {
     Object.assign(saring, { q: '', status: '', jenis: '', urut: 'baru' });
     $('cari').value = ''; $('fStatus').value = ''; $('fJenis').value = ''; $('fUrut').value = 'baru';
-    tampilN = HALAMAN; gambarDaftar();
+    pg.hal = 0; gambarDaftar();
   });
 }
 pasangFilter();

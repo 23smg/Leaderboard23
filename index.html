@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dashboard Admin</title><link rel="stylesheet" href="style.css?v=17">
+<title>Dashboard Admin</title><link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
 <header class="atas">
@@ -92,14 +92,19 @@
           <select id="fUrut" aria-label="Urutan"><option value="baru">Terbaru dulu</option><option value="lama">Terlama dulu</option><option value="besar">Nominal terbesar</option><option value="kecil">Nominal terkecil</option></select>
         </div>
         <p class="bantuan infoDaftar"><span id="infoDaftar"></span> <button type="button" id="resetFilter" class="tautan" hidden>Reset filter</button></p>
-        <div class="scroll">
+        <div class="scroll tinggi">
           <table>
             <thead><tr><th>No Member</th><th>Nama</th><th class="angka">Nominal</th><th class="angka">Total member</th><th></th></tr></thead>
             <tbody id="recent"></tbody>
           </table>
         </div>
         <p id="kosong" class="bantuan">Memuat transaksi...</p>
-        <button type="button" id="lagi" class="tombol garis lagi" hidden>Tampilkan lebih banyak</button>
+        <div id="pPager" class="pager" hidden>
+          <button type="button" id="pSebelum" class="tombol garis">‹ Sebelumnya</button>
+          <span id="pInfo"></span>
+          <button type="button" id="pBerikut" class="tombol garis">Berikutnya ›</button>
+          <select id="pUkuran" aria-label="Jumlah baris per halaman"><option value="10">10 per halaman</option><option value="20" selected>20 per halaman</option><option value="50">50 per halaman</option><option value="100">100 per halaman</option></select>
+        </div>
       </div>
     </section>
 
@@ -119,7 +124,7 @@
       <div class="card">
         <div class="judul"><h2>Daftar pengguna</h2><button type="button" id="uMuat" class="tombol garis">Muat ulang</button></div>
         <p id="uRingkas" class="bantuan"></p>
-        <div class="scroll">
+        <div class="scroll tinggi">
           <table>
             <thead><tr><th>Pengguna</th><th>Peran</th><th>Status</th><th></th></tr></thead>
             <tbody id="uDaftar"></tbody>
@@ -145,14 +150,19 @@
           <input id="lTanggal" type="date" aria-label="Filter tanggal">
         </div>
         <p class="bantuan infoDaftar"><span id="lInfo"></span> <button type="button" id="lReset" class="tautan" hidden>Reset filter</button></p>
-        <div class="scroll">
+        <div class="scroll tinggi">
           <table class="tabelLog">
             <thead><tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>Rincian</th></tr></thead>
             <tbody id="lDaftar"></tbody>
           </table>
         </div>
         <p id="lKosong" class="bantuan">Memuat log...</p>
-        <button type="button" id="lLagi" class="tombol garis lagi" hidden>Tampilkan lebih banyak</button>
+        <div id="lPager" class="pager" hidden>
+          <button type="button" id="lSebelum" class="tombol garis">‹ Sebelumnya</button>
+          <span id="lInfo"></span>
+          <button type="button" id="lBerikut" class="tombol garis">Berikutnya ›</button>
+          <select id="lUkuran" aria-label="Jumlah baris per halaman"><option value="25">25 per halaman</option><option value="50" selected>50 per halaman</option><option value="100">100 per halaman</option><option value="200">200 per halaman</option></select>
+        </div>
       </div>
     </section>
 
@@ -237,11 +247,11 @@
   <div id="popupWaktu" class="waktu" hidden></div>
 </dialog>
 
-<script src="config.js?v=17"></script>
-<script src="api.js?v=17"></script>
-<script src="xlsx.js?v=17"></script>
-<script src="sesi.js?v=17"></script>
-<script src="kelola.js?v=17"></script>
-<script src="admin.js?v=17"></script>
+<script src="config.js?v=18"></script>
+<script src="api.js?v=18"></script>
+<script src="xlsx.js?v=18"></script>
+<script src="sesi.js?v=18"></script>
+<script src="kelola.js?v=18"></script>
+<script src="admin.js?v=18"></script>
 </body>
 </html>

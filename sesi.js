@@ -85,6 +85,27 @@ function tampilPopup({ tipe = 'info', judul, isi = '', rincian = [], lencana = n
 }
 
 
+// ---------- Halaman daftar (pager) ----------
+/** awal: awalan id ('p' atau 'l'). state: { hal, ukuran }. gambar: fungsi yang menggambar ulang daftar. */
+function pasangPager(awal, state, gambar) {
+  const ke = (n) => { state.hal = n; gambar(); const area = $(awal + 'Pager').parentElement.querySelector('.scroll'); if (area) area.scrollTop = 0; };
+  $(awal + 'Sebelum').addEventListener('click', () => ke(state.hal - 1));
+  $(awal + 'Berikut').addEventListener('click', () => ke(state.hal + 1));
+  $(awal + 'Ukuran').addEventListener('change', () => { state.ukuran = Number($(awal + 'Ukuran').value); ke(0); });
+}
+/** Memotong daftar sesuai halaman aktif dan memperbarui tombol. Mengembalikan { potong, dari, sampai }. */
+function potongHalaman(awal, state, list) {
+  const jml = Math.max(1, Math.ceil(list.length / state.ukuran));
+  state.hal = Math.min(Math.max(state.hal, 0), jml - 1);
+  const dari = state.hal * state.ukuran;
+  const potong = list.slice(dari, dari + state.ukuran);
+  $(awal + 'Pager').hidden = list.length === 0;
+  $(awal + 'Info').textContent = `Halaman ${state.hal + 1} dari ${jml}`;
+  $(awal + 'Sebelum').disabled = state.hal === 0;
+  $(awal + 'Berikut').disabled = state.hal >= jml - 1;
+  return { potong, dari: potong.length ? dari + 1 : 0, sampai: dari + potong.length };
+}
+
 // ---------- Notifikasi kecil (tidak menghalangi layar) ----------
 function toast({ tipe = 'info', judul = '', isi = '', otomatis = 0 }) {
   let area = $('toastArea');
