@@ -143,6 +143,8 @@ let iklanCfg = { aktif: false, jeda: 60, item: [] };
 let sedangIklan = false;
 // ?iklan=mati: hanya papan (pratinjau). ?iklan=sekarang: putar iklan sekali sekarang. ?iklan=terus: putar iklan tanpa henti (dipakai kartu pratinjau di dashboard)
 const MODE_IKLAN = new URLSearchParams(location.search).get('iklan');
+// Server tidak menjawab: jangan biarkan layar hitam selamanya, tampilkan papan setelah 8 detik
+setTimeout(() => { if (!statusIklanKetahui) document.documentElement.classList.remove('tunggu'); }, 8000);
 const PRATINJAU_IKLAN = MODE_IKLAN === 'sekarang' || MODE_IKLAN === 'terus';
 const tanpaPapan = () => MODE_IKLAN === 'terus' || iklanCfg.papan === false;
 let mulaiPapan = PRATINJAU_IKLAN ? 0 : Date.now();
@@ -169,9 +171,15 @@ function ambilUrl(m) {
   }
   return urlIklan.get(m.sumber);
 }
+let statusIklanKetahui = false;
 function terapkanIklan(c) {
   if (!c || !Array.isArray(c.item)) return;
   iklanCfg = c;
+  // Simpan keputusan terakhir agar pembukaan berikutnya langsung benar sejak gambar pertama
+  const tanpa = c.aktif === true && c.papan === false && c.item.some((m) => m.aktif !== false);
+  statusIklanKetahui = true;
+  try { localStorage.setItem('iklanTerakhir', JSON.stringify({ tanpaPapan: tanpa })); } catch (e) { /* abaikan */ }
+  if (MODE_IKLAN === null) document.documentElement.classList.toggle('tunggu', tanpa);
   if (c.aktif) c.item.forEach((m) => { if (m.aktif !== false && m.jenis !== 'youtube') ambilUrl(m).catch(() => {}); }); // siapkan lebih awal
 }
 const tunggu = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -243,6 +251,7 @@ async function refresh() {
     const json = await panggilApi();
     terapkan(json.tampilan);
     terapkanIklan(json.iklan);
+    if (!json.iklan) { statusIklanKetahui = true; document.documentElement.classList.remove('tunggu'); } // Code.gs lama: tidak ada fitur iklan
     render(json.data);
     statusLive(true);
     $('status').textContent = '';

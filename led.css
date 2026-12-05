@@ -58,3 +58,7 @@ h1 { margin-top: 12px; text-align: center; font-size: 56px; font-weight: 800; le
 #iklan.tampil { opacity: 1; visibility: visible; transition: opacity .7s ease; }
 #iklan > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; border: 0; background: #000; opacity: 0; transition: opacity .7s ease; }
 #iklan > .tampil { opacity: 1; }
+
+/* Menunggu status papan/iklan dari server: layar hitam, papan tidak sempat terlihat */
+html.tunggu, html.tunggu body { background: #000; }
+html.tunggu body > *:not(#iklan):not(script) { visibility: hidden; }

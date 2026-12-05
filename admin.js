@@ -368,7 +368,8 @@ $('unduh').addEventListener('click', async () => {
 // ---------- Tampilan layar monitor ----------
 let fotoUnggahan = ''; // foto unggahan yang sedang dipakai ("upload:...")
 let ketFoto = '';
-let fotoBaru = '';     // foto yang dipilih tetapi belum diunggah (base64)
+let fotoBaru = '';     // foto yang dipilih (base64), diunggah di latar belakang begitu dipilih
+let janjiFoto = null;  // unggahan yang sedang/telah berjalan untuk fotoBaru
 
 // Kecilkan di browser agar cepat diunggah dan dimuat monitor
 async function siapkanFoto(file) {
@@ -388,7 +389,7 @@ async function siapkanFoto(file) {
   throw new Error('Foto terlalu besar, pilih foto lain');
 }
 function resetFoto(keterangan) {
-  fotoBaru = '';
+  fotoBaru = ''; janjiFoto = null;
   $('berkas').value = '';
   $('pratinjau').hidden = true;
   $('statusFoto').textContent = keterangan;
@@ -407,6 +408,9 @@ $('berkas').addEventListener('change', async () => {
     bm.close && bm.close();
     const url = await siapkanFoto(file);
     fotoBaru = url.split(',')[1];
+    const ini = fotoBaru;
+    janjiFoto = api({ action: 'uploadFoto', data: ini }).then((r) => r.gambar); // mulai unggah sekarang agar tombol Terapkan langsung jadi
+    janjiFoto.catch(() => {});
     ketFoto = 'Ukuran foto: ' + asli + '. ' + nilai + rasio;
     $('pratinjau').src = url;
     $('pratinjau').hidden = false;
@@ -489,11 +493,12 @@ $('formTampilan').addEventListener('submit', async (e) => {
   e.preventDefault();
   if ($('terapkan').dataset.sibuk) { popup({ tipe: 'info', judul: 'Foto masih diproses', isi: 'Tunggu sebentar, lalu klik Terapkan lagi.' }); return; }
   $('terapkan').disabled = true;
-  $('terapkan').textContent = fotoBaru ? 'Mengunggah foto...' : 'Menerapkan...';
+  $('terapkan').textContent = fotoBaru ? 'Menyelesaikan unggah foto...' : 'Menerapkan...';
   try {
     if (fotoBaru) {
-      fotoUnggahan = (await api({ action: 'uploadFoto', data: fotoBaru })).gambar;
-      fotoBaru = '';
+      try { fotoUnggahan = await janjiFoto; }
+      catch (err) { fotoUnggahan = (await api({ action: 'uploadFoto', data: fotoBaru })).gambar; } // unggah di latar gagal: coba sekali lagi
+      fotoBaru = ''; janjiFoto = null;
       $('berkas').value = '';
       $('statusFoto').textContent = 'Foto terunggah.';
     }
@@ -525,19 +530,17 @@ $('cekUlang').addEventListener('click', () => {
   $('koneksi').className = 'status';
   muatTampilan();
 });
-document.querySelectorAll('[data-tab]').forEach((tombol) => {
-  tombol.addEventListener('click', () => {
-    document.querySelectorAll('[data-tab]').forEach((t) => {
-      t.setAttribute('aria-pressed', String(t === tombol));
-      $(t.dataset.tab).hidden = t !== tombol;
-    });
-    $('beranda').hidden = tombol.dataset.tab !== 'panelInput';
-    if (tombol.dataset.tab === 'panelInput') skalaPratinjau();
-  });
-});
+document.querySelectorAll('[data-tab]').forEach((tombol) => tombol.addEventListener('click', () => bukaTab(tombol.dataset.tab)));
 
 // ---------- Sesi ----------
+const sudahDimuat = new Set();
+const muatTab = {
+  panelUser: () => muatUser().catch((err) => popup({ tipe: 'galat', judul: 'Gagal memuat pengguna', isi: err.message })),
+  panelLog: () => muatLog().catch(() => {}),
+  panelIklan: () => muatIklan().catch(() => {})
+};
 function bukaTab(id) {
+  if (muatTab[id] && !sudahDimuat.has(id)) { sudahDimuat.add(id); muatTab[id](); }
   document.querySelectorAll('[data-tab]').forEach((t) => {
     t.setAttribute('aria-pressed', String(t.dataset.tab === id));
     $(t.dataset.tab).hidden = t.dataset.tab !== id;
@@ -552,14 +555,10 @@ mulaiSesi({
     const it = user.peran === 'it';
     document.querySelectorAll('.khususIT').forEach((t) => { t.hidden = !it; });
     sapaan(user);
-    muatPratinjau().catch(() => {});
     bukaTab('panelInput');
-    muat().catch(() => {});
-    if (it) {
-      muatUser().catch((err) => popup({ tipe: 'galat', judul: 'Gagal memuat pengguna', isi: err.message }));
-      muatLog().catch(() => {});
-      muatIklan().catch(() => {});
-    }
+    // Yang paling dibutuhkan lebih dulu (daftar transaksi); pratinjau layar menyusul agar tidak berebut dengan Google
+    muat().catch(() => {}).finally(() => setTimeout(() => muatPratinjau().catch(() => {}), 200));
+    sudahDimuat.clear(); // menu pengguna, log, dan iklan baru dimuat saat dibuka
   },
   saatKeluar() { document.querySelectorAll('.khususIT').forEach((t) => { t.hidden = true; }); }
 });

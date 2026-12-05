@@ -13,7 +13,16 @@ function masalahConfig() {
 }
 
 /** Memanggil GAS. Tanpa isi = ambil data publik (GET), dengan isi = kirim (POST). */
-async function panggilApi(isi, query = '') {
+let getTerbaru = null; // { janji, waktu }: GET publik yang diminta berdekatan memakai satu permintaan yang sama
+function panggilApi(isi, query = '') {
+  if (isi || query) return panggilApiAsli(isi, query);
+  if (getTerbaru && Date.now() - getTerbaru.waktu < 3000) return getTerbaru.janji;
+  const janji = panggilApiAsli(isi, query);
+  getTerbaru = { janji, waktu: Date.now() };
+  janji.catch(() => { if (getTerbaru && getTerbaru.janji === janji) getTerbaru = null; });
+  return janji;
+}
+async function panggilApiAsli(isi, query = '') {
   const masalah = masalahConfig();
   if (masalah) throw new Error(masalah);
   const batas = new AbortController();

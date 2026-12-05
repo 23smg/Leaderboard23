@@ -660,3 +660,5 @@ select { background-repeat: no-repeat; background-position: right 13px center; }
   .kanan .akun { width: auto; margin-left: 0; }
   .akun .salam { margin-right: 0; }
 }
+
+.daftarIklan .siap { color: #6ff0b2; font-weight: 700; }

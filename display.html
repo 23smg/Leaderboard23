@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Leaderboard</title><link rel="stylesheet" href="led.css?v=10">
+<title>Leaderboard</title><link rel="stylesheet" href="led.css?v=11">
 </head>
 <body>
 <div id="latar"><div id="foto"></div></div>
@@ -10,6 +10,12 @@
 <script>
 // Pasang tampilan tersimpan terakhir SEBELUM halaman pertama kali digambar, supaya background tidak berganti saat dimuat ulang
 (function () {
+  // Papan peringkat yang sedang dimatikan (atau status belum diketahui) tidak boleh sempat tampil saat monitor dibuka
+  try {
+    var q = new URLSearchParams(location.search).get('iklan');
+    var ik = JSON.parse(localStorage.getItem('iklanTerakhir') || 'null');
+    if (!q && (!ik || ik.tanpaPapan)) document.documentElement.classList.add('tunggu');
+  } catch (e) { document.documentElement.classList.add('tunggu'); }
   var b = document.body;
   try {
     var c = JSON.parse(localStorage.getItem('tampilanTerakhir') || 'null');

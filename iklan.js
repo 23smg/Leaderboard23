@@ -75,7 +75,7 @@ function gambarIklan() {
     det.textContent = m.jenis === 'video' ? 'detik maks.' : 'detik';
     if (m.jenis === 'video') meta.append(jenis, Object.assign(document.createElement('span'), { textContent: 'sampai selesai' }));
     else meta.append(jenis, dur, det);
-    if (m.sumber.startsWith('baru:')) { const t = document.createElement('span'); t.className = 'tunda'; t.textContent = 'belum diunggah'; meta.append(t); }
+    if (m.sumber.startsWith('baru:')) { const st = tertunda[m.sumber.slice(5)].status || ''; const t = document.createElement('span'); t.className = st === 'Siap' ? 'siap' : 'tunda'; t.textContent = st === 'Siap' ? 'siap' : st.toLowerCase(); meta.append(t); }
     info.append(nama, meta);
     const ctrl = document.createElement('div');
     ctrl.className = 'ctrl';
@@ -158,6 +158,7 @@ $('mTambah').addEventListener('click', async () => {
     iklan.item.push(m);
     $('mBerkas').value = '';
     tandaiKotor(); gambarIklan();
+    mulaiUnggah(m);
   } catch (err) {
     popup({ tipe: 'galat', judul: 'Media belum bisa ditambahkan', isi: err.message });
   } finally {
@@ -165,6 +166,18 @@ $('mTambah').addEventListener('click', async () => {
   }
 });
 
+// Unggahan dimulai begitu media ditambahkan (di latar belakang), jadi saat Simpan hampir tidak perlu menunggu
+function mulaiUnggah(m) {
+  const t = tertunda[m.sumber.slice(5)];
+  t.status = 'Mengunggah...';
+  t.janji = (t.jenis === 'video'
+    ? unggahVideo(t.berkas, (p) => { t.status = `Mengunggah ${p}%`; gambarIklan(); })
+    : api({ action: 'uploadIklan', data: t.data }).then((r) => r.sumber)
+  ).then((sumber) => { t.status = 'Siap'; gambarIklan(); return sumber; },
+    (err) => { t.status = 'Gagal diunggah, akan dicoba lagi saat Simpan'; gambarIklan(); throw err; });
+  t.janji.catch(() => {});
+  gambarIklan();
+}
 function acakId() { return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join(''); }
 function keBase64(buf) {
   let s = '';
@@ -172,15 +185,15 @@ function keBase64(buf) {
   for (let i = 0; i < buf.length; i += blok) s += String.fromCharCode.apply(null, buf.subarray(i, i + blok));
   return btoa(s);
 }
-// Potongan 600 KB (kelipatan 3 byte) per permintaan agar aman dari batas Google
-async function unggahVideo(berkas, tombol) {
+// Potongan sekitar 1 MB (kelipatan 3 byte) per permintaan: lebih sedikit permintaan, tetap di bawah batas Google
+async function unggahVideo(berkas, lapor) {
   const id = acakId();
-  const UKURAN = 600 * 1024;
+  const UKURAN = 1020 * 1024;
   const bagian = Math.ceil(berkas.size / UKURAN);
   for (let no = 0; no < bagian; no++) {
     const buf = new Uint8Array(await berkas.slice(no * UKURAN, (no + 1) * UKURAN).arrayBuffer());
     await api({ action: 'uploadIklanBagian', id, no, data: keBase64(buf) });
-    tombol.textContent = `Mengunggah video ${Math.round(((no + 1) / bagian) * 100)}%`;
+    lapor(Math.round(((no + 1) / bagian) * 100));
   }
   return 'upload:' + id;
 }
@@ -194,8 +207,9 @@ $('iklanSimpan').addEventListener('click', async () => {
       if (!m.sumber.startsWith('baru:')) continue;
       const lokal = m.sumber.slice(5);
       const t = tertunda[lokal];
-      if (t.jenis === 'video') m.sumber = await unggahVideo(t.berkas, tombol);
-      else { tombol.textContent = 'Mengunggah gambar...'; m.sumber = (await api({ action: 'uploadIklan', data: t.data })).sumber; }
+      tombol.textContent = 'Menyelesaikan unggah...';
+      try { m.sumber = await t.janji; }
+      catch (err) { mulaiUnggah(m); m.sumber = await t.janji; } // unggah di latar gagal: coba sekali lagi
       delete tertunda[lokal];
     }
     tombol.textContent = 'Menyimpan...';
