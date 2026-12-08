@@ -1,4 +1,4 @@
-const VERSI_MINIMAL = 12; // versi Code.gs yang dibutuhkan halaman ini
+const VERSI_MINIMAL = 13; // versi Code.gs yang dibutuhkan halaman ini
 let pendingId = null; // dipakai ulang jika pengiriman gagal, agar tidak dobel
 
 // ---------- Penanda member ----------

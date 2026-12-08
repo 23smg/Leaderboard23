@@ -176,7 +176,7 @@ function terapkanIklan(c) {
   if (!c || !Array.isArray(c.item)) return;
   iklanCfg = c;
   // Simpan keputusan terakhir agar pembukaan berikutnya langsung benar sejak gambar pertama
-  const tanpa = c.aktif === true && c.papan === false && c.item.some((m) => m.aktif !== false);
+  const tanpa = c.papan === false; // papan mati: layar hanya iklan, atau hitam bila iklan juga mati
   statusIklanKetahui = true;
   try { localStorage.setItem('iklanTerakhir', JSON.stringify({ tanpaPapan: tanpa })); } catch (e) { /* abaikan */ }
   if (MODE_IKLAN === null) document.documentElement.classList.toggle('tunggu', tanpa);

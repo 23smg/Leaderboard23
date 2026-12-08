@@ -252,6 +252,7 @@ function tampilHeader(user) {
   if (user) {
     $('salamNama').textContent = user.nama;
     $('salamPeran').textContent = NAMA_PERAN[user.peran] || user.peran;
+    $('salamAvatar').title = user.nama; // nama hanya tampil saat kursor diarahkan ke avatar
     $('salamPeran').className = 'lencana peran ' + user.peran;
     $('salamEmail').textContent = user.email;
     $('salamAvatar').textContent = user.nama.split(/\s+/).filter(Boolean).slice(0, 2).map((k) => k[0]).join('').toUpperCase();

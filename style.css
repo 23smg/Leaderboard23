@@ -668,3 +668,9 @@ select { background-repeat: no-repeat; background-position: right 13px center; }
 #segarkan.putar svg { animation: putarSegar .8s linear infinite; }
 @keyframes putarSegar { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { #segarkan.putar svg { animation-duration: 2.5s; } }
+
+/* Header lebih bersih: tanpa nama pengguna dan tanpa tulisan "Tersambung" (cukup titik status) */
+.atas .salam .info { display: none; }
+.atas .status:not(.buruk) { font-size: 0; gap: 0; padding: 0 2px; }
+.atas .status:not(.buruk)::before { width: 9px; height: 9px; }
+.atas .status.buruk { display: inline-flex; font-size: 12px; gap: 7px; }

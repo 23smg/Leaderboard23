@@ -27,7 +27,8 @@ function ketMode() {
   $('jedaBox').hidden = !(p && i);
   $('ketMode').textContent = p && i ? 'Papan peringkat dan iklan tampil bergantian.'
     : p ? 'Layar hanya menampilkan papan peringkat.'
-    : 'Layar hanya memutar iklan terus-menerus.';
+    : i ? 'Layar hanya memutar iklan terus-menerus.'
+    : 'Layar monitor mati (hitam). Hidupkan salah satu saklar untuk menampilkan sesuatu.';
 }
 
 function tandaiKotor(nilai = true) {
@@ -108,16 +109,8 @@ async function muatIklan() {
 }
 
 $('mJenis').addEventListener('change', aturFormMedia);
-$('papanAktif').addEventListener('change', () => {
-  iklan.papan = $('papanAktif').checked;
-  if (!iklan.papan && !iklan.aktif) { iklan.aktif = true; $('iklanAktif').checked = true; } // salah satu harus tetap hidup
-  ketMode(); tandaiKotor();
-});
-$('iklanAktif').addEventListener('change', () => {
-  iklan.aktif = $('iklanAktif').checked;
-  if (!iklan.aktif && !iklan.papan) { iklan.papan = true; $('papanAktif').checked = true; }
-  ketMode(); tandaiKotor();
-});
+$('papanAktif').addEventListener('change', () => { iklan.papan = $('papanAktif').checked; ketMode(); tandaiKotor(); });
+$('iklanAktif').addEventListener('change', () => { iklan.aktif = $('iklanAktif').checked; ketMode(); tandaiKotor(); });
 $('iklanJeda').addEventListener('change', () => { iklan.jeda = Math.min(3600, Math.max(10, Math.round(Number($('iklanJeda').value) || 60))); $('iklanJeda').value = iklan.jeda; tandaiKotor(); });
 
 // Gambar dikecilkan di browser; video diambil apa adanya dan diunggah per potongan saat disimpan
