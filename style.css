@@ -662,3 +662,9 @@ select { background-repeat: no-repeat; background-position: right 13px center; }
 }
 
 .daftarIklan .siap { color: #6ff0b2; font-weight: 700; }
+
+.salam .lencana.supervisor { background: rgba(255,138,61,.22); color: #ffb27a; }
+
+#segarkan.putar svg { animation: putarSegar .8s linear infinite; }
+@keyframes putarSegar { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #segarkan.putar svg { animation-duration: 2.5s; } }

@@ -29,7 +29,7 @@ function gambarUser() {
     if (u.email === saya) c1.append(' ', lencana('baru', 'Anda'));
     const w = document.createElement('small'); w.textContent = 'Terakhir masuk: ' + (u.loginTerakhir ? waktuTampil(u.loginTerakhir) : 'belum pernah');
     c1.append(e, w);
-    tr.insertCell().append(lencana(u.peran === 'it' ? 'lama' : 'netral', u.peran === 'it' ? 'Admin IT' : 'Staff'));
+    tr.insertCell().append(lencana(u.peran === 'it' ? 'lama' : 'netral', NAMA_PERAN[u.peran] || u.peran));
     tr.insertCell().append(lencana(u.aktif ? 'baru' : 'batal', u.aktif ? 'Aktif' : 'Nonaktif'));
     const aksi = document.createElement('div');
     aksi.className = 'aksiUser';
@@ -50,7 +50,7 @@ function editUser(u) {
     judul: 'Edit pengguna', ket: u.email,
     kolom: [
       { id: 'nama', label: 'Nama', nilai: u.nama, panjang: 50 },
-      { id: 'peran', label: 'Peran', tipe: 'select', nilai: u.peran, pilihan: [['staff', 'Staff (input transaksi)'], ['it', 'Admin IT (semua fitur)']], bantuan: saya ? 'Peran akun Anda sendiri tidak bisa diturunkan.' : 'Jika peran diubah, pengguna perlu masuk lagi.' }
+      { id: 'peran', label: 'Peran', tipe: 'select', nilai: u.peran, pilihan: [['staff', 'Staff (input dan riwayat transaksi)'], ['supervisor', 'Supervisor (staff + iklan layar dan tampilan monitor)'], ['it', 'Admin IT (semua fitur)']], bantuan: saya ? 'Peran akun Anda sendiri tidak bisa diturunkan.' : 'Jika peran diubah, pengguna perlu masuk lagi.' }
     ],
     kirim: async (v) => { await api({ action: 'userUbah', email: u.email, nama: v.nama, peran: v.peran }); await muatUser(); }
   }).then((ok) => { if (ok) popup({ tipe: 'sukses', judul: 'Perubahan disimpan', isi: u.email, otomatis: 2500 }); });
@@ -91,7 +91,7 @@ $('formUser').addEventListener('submit', async (e) => {
     await muatUser();
     popup({ tipe: 'sukses', judul: 'Pengguna ditambahkan', otomatis: 4000,
       isi: 'Sampaikan email dan password awal ke pengguna.',
-      rincian: [['Email', data.email.trim().toLowerCase()], ['Nama', data.nama.trim()], ['Peran', data.peran === 'it' ? 'Admin IT' : 'Staff']] });
+      rincian: [['Email', data.email.trim().toLowerCase()], ['Nama', data.nama.trim()], ['Peran', NAMA_PERAN[data.peran] || data.peran]] });
   } catch (err) { galatPopup('Pengguna belum bisa ditambahkan')(err); }
   finally { $('uSimpan').disabled = false; }
 });

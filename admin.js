@@ -1,4 +1,4 @@
-const VERSI_MINIMAL = 11; // versi Code.gs yang dibutuhkan halaman ini
+const VERSI_MINIMAL = 12; // versi Code.gs yang dibutuhkan halaman ini
 let pendingId = null; // dipakai ulang jika pengiriman gagal, agar tidak dobel
 
 // ---------- Penanda member ----------
@@ -151,9 +151,12 @@ async function muat() {
 
 function hasilSaring() {
   const q = saring.q.trim().toLowerCase();
+  const mencari = !!(q || saring.dari || saring.sampai);
+  const hariIni = tglKunci(new Date());
   let list = semuaTx.filter((t) => {
     if (q && !(String(t.noMember).toLowerCase().includes(q) || String(t.nama).toLowerCase().includes(q))) return false;
-    const tgl = String(t.waktu || '').slice(0, 10);
+    const tgl = t.waktu ? String(t.waktu).slice(0, 10) : hariIni; // Code.gs lama tanpa waktu: anggap hari ini
+    if (!mencari && tgl !== hariIni) return false; // tanpa pencarian: hanya transaksi hari ini
     if (saring.dari && tgl < saring.dari) return false;
     if (saring.sampai && tgl > saring.sampai) return false;
     return true;
@@ -235,9 +238,12 @@ function gambarDaftar() {
   const semuaHasil = hasilSaring();
   const { potong: list, dari, sampai } = potongHalaman('p', pg, semuaHasil);
   const aktif = saring.q || saring.dari || saring.sampai;
-  $('kosong').textContent = semuaTx.length ? 'Tidak ada transaksi yang cocok dengan pencarian atau filter.' : 'Belum ada transaksi.';
+  $('kosong').textContent = aktif ? 'Tidak ada transaksi yang cocok dengan pencarian atau tanggal.'
+    : semuaTx.length ? 'Belum ada transaksi hari ini. Cari nama atau No Member, atau pilih tanggal, untuk melihat riwayat sebelumnya.' : 'Belum ada transaksi.';
   $('kosong').hidden = list.length > 0;
-  $('infoDaftar').textContent = semuaTx.length ? `Menampilkan ${dari}–${sampai} dari ${semuaHasil.length} transaksi` + (aktif ? ` (total ${semuaTx.length})` : '') : '';
+  $('infoDaftar').textContent = !semuaTx.length ? ''
+    : aktif ? `Menampilkan ${dari}–${sampai} dari ${semuaHasil.length} transaksi (total tersimpan ${semuaTx.length})`
+    : semuaHasil.length ? `Hari ini: ${semuaHasil.length} transaksi. Cari atau pilih tanggal untuk melihat riwayat sebelumnya.` : '';
   $('resetFilter').hidden = !aktif;
   $('recent').replaceChildren(...list.map((t) => {
     const tr = document.createElement('tr');
@@ -532,6 +538,25 @@ $('cekUlang').addEventListener('click', () => {
 });
 document.querySelectorAll('[data-tab]').forEach((tombol) => tombol.addEventListener('click', () => bukaTab(tombol.dataset.tab)));
 
+// ---------- Segarkan data ----------
+$('segarkan').addEventListener('click', async () => {
+  const tombol = $('segarkan');
+  if (tombol.classList.contains('putar')) return;
+  tombol.classList.add('putar');
+  try {
+    getTerbaru = null; // paksa ambil data baru dari Google
+    const aktifId = (document.querySelector('[data-tab][aria-pressed="true"]') || {}).dataset?.tab;
+    const tugas = [muat(), muatTampilan(), muatPratinjau()];
+    if (muatTab[aktifId]) tugas.push(muatTab[aktifId]());
+    document.querySelectorAll('.pvLayar iframe').forEach((f) => { try { f.contentWindow.location.reload(); } catch (e) { /* abaikan */ } });
+    const hasil = await Promise.allSettled(tugas);
+    const gagal = hasil.find((h) => h.status === 'rejected');
+    toast(gagal ? { tipe: 'galat', judul: 'Sebagian data gagal dimuat', isi: gagal.reason && gagal.reason.message, otomatis: 5000 } : { tipe: 'sukses', judul: 'Data diperbarui', otomatis: 1800 });
+  } finally {
+    tombol.classList.remove('putar');
+  }
+});
+
 // ---------- Sesi ----------
 const sudahDimuat = new Set();
 const muatTab = {
@@ -553,13 +578,15 @@ mulaiSesi({
   saatMasuk(user) {
     // Satu halaman untuk semua: menu yang tampil mengikuti level akun
     const it = user.peran === 'it';
+    const sv = it || user.peran === 'supervisor'; // supervisor: staff + iklan layar dan tampilan monitor
     document.querySelectorAll('.khususIT').forEach((t) => { t.hidden = !it; });
+    document.querySelectorAll('.khususSV').forEach((t) => { t.hidden = !sv; });
     sapaan(user);
     bukaTab('panelInput');
     // Yang paling dibutuhkan lebih dulu (daftar transaksi); pratinjau layar menyusul agar tidak berebut dengan Google
     muat().catch(() => {}).finally(() => setTimeout(() => muatPratinjau().catch(() => {}), 200));
     sudahDimuat.clear(); // menu pengguna, log, dan iklan baru dimuat saat dibuka
   },
-  saatKeluar() { document.querySelectorAll('.khususIT').forEach((t) => { t.hidden = true; }); }
+  saatKeluar() { document.querySelectorAll('.khususIT, .khususSV').forEach((t) => { t.hidden = true; }); }
 });
 muatTampilan();

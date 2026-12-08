@@ -4,7 +4,7 @@ const $ = (id) => document.getElementById(id);
 const rupiah = (n) => 'Rp ' + (Number(n) || 0).toLocaleString('id-ID');
 const KUNCI_SESI = 'sesiAdmin';
 const Sesi = { token: '', user: null, opsi: {} };
-const NAMA_PERAN = { it: 'Admin IT', staff: 'Staff' };
+const NAMA_PERAN = { it: 'Admin IT', supervisor: 'Supervisor', staff: 'Staff' };
 
 /** Memanggil Code.gs sebagai pengguna yang sedang masuk. Jika sesi habis, kembali ke layar masuk. */
 async function api(body) {
