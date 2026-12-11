@@ -1,4 +1,4 @@
-const VERSI_MINIMAL = 13; // versi Code.gs yang dibutuhkan halaman ini
+const VERSI_MINIMAL = 14; // versi Code.gs yang dibutuhkan halaman ini
 let pendingId = null; // dipakai ulang jika pengiriman gagal, agar tidak dobel
 
 // ---------- Penanda member ----------
@@ -443,8 +443,12 @@ function pratinjauJudul() {
 }
 $('judul').addEventListener('input', pratinjauJudul);
 $('subjudul').addEventListener('input', pratinjauJudul);
-function ketSamarkan() { $('ketSamarkan').textContent = $('samarkan').checked ? 'Aktif' : 'Tidak aktif'; }
+function ketSamarkan() {
+  $('ketSamarkan').textContent = $('samarkan').checked ? 'Aktif' : 'Tidak aktif';
+  $('ketSamarkanSemua').textContent = $('samarkanSemua').checked ? 'Aktif' : 'Tidak aktif';
+}
 $('samarkan').addEventListener('change', ketSamarkan);
+$('samarkanSemua').addEventListener('change', ketSamarkan);
 function pilih(nama, nilai) {
   const radio = document.querySelector(`input[name="${nama}"][value="${nilai}"]`);
   if (radio) radio.checked = true;
@@ -481,6 +485,7 @@ async function muatTampilan() {
     $('statusFoto').textContent = fotoUnggahan ? 'Saat ini memakai foto unggahan.' : '';
     $('gelap').value = $('nilaiGelap').textContent = t.gelap;
     $('samarkan').checked = t.samarkan === true;
+    $('samarkanSemua').checked = t.samarkanSemua === true;
     ketSamarkan();
     // Code.gs lama tidak mengirim judul: pakai isi config.js atau nilai bawaan
     const cfg = typeof EVENT === 'object' ? EVENT : {};
@@ -509,7 +514,7 @@ $('formTampilan').addEventListener('submit', async (e) => {
       $('statusFoto').textContent = 'Foto terunggah.';
     }
     await api({ action: 'setTampilan', tampilan: {
-      gaya: 'live', tema: terpilih('tema'), samarkan: $('samarkan').checked,
+      gaya: 'live', tema: terpilih('tema'), samarkan: $('samarkan').checked, samarkanSemua: $('samarkanSemua').checked,
       gambar: fotoUnggahan || $('gambar').value.trim(), gelap: Number($('gelap').value),
       judul: $('judul').value.trim(), subjudul: $('subjudul').value.trim(),
       dash: $('dash').value.trim(), dashSub: $('dashSub').value.trim()

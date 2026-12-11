@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dashboard Admin</title><link rel="stylesheet" href="style.css?v=28">
+<title>Dashboard Admin</title><link rel="stylesheet" href="style.css?v=29">
 </head>
 <body>
 <div class="bingkai">
@@ -300,7 +300,12 @@
           <span class="geser" aria-hidden="true"></span>
           <span>Samarkan angka belakang <output id="ketSamarkan">Tidak aktif</output></span>
         </label>
-        <p class="bantuan">Aktif: Rp 13.515.&bull;&bull;&bull;. Tidak aktif: Rp 13.515.000. Angka yang disamarkan tidak dikirim ke layar.</p>
+        <label class="saklar">
+          <input type="checkbox" id="samarkanSemua" role="switch">
+          <span class="geser" aria-hidden="true"></span>
+          <span>Samarkan semua angka <output id="ketSamarkanSemua">Tidak aktif</output></span>
+        </label>
+        <p class="bantuan">Keduanya mati: Rp 13.515.000. Angka belakang: Rp 13.515.&bull;&bull;&bull;. Semua angka: Rp &bull;&bull;&bull;&bull;&bull;&bull;. Angka yang disamarkan tidak dikirim ke layar. Jika "semua angka" aktif, pilihan angka belakang diabaikan.</p>
       </div>
       </div>
       <div class="card">
@@ -348,9 +353,9 @@
 <script src="config.js?v=19"></script>
 <script src="api.js?v=19"></script>
 <script src="xlsx.js?v=19"></script>
-<script src="sesi.js?v=28"></script>
-<script src="kelola.js?v=28"></script>
-<script src="iklan.js?v=28"></script>
-<script src="admin.js?v=28"></script>
+<script src="sesi.js?v=29"></script>
+<script src="kelola.js?v=29"></script>
+<script src="iklan.js?v=29"></script>
+<script src="admin.js?v=29"></script>
 </body>
 </html>

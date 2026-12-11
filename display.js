@@ -6,6 +6,7 @@ const gerak = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TEMA = ['hangat', 'safir', 'zamrud', 'ungu'];
 let sebelumnya = null; // data terakhir yang tampil
 let tampilanAktif = '';
+let samarkanSemua = false; // seluruh nominal disamarkan
 let samarkan = false; // 3 angka terakhir nominal disamarkan
 
 // Judul dari dashboard admin; config.js hanya dipakai jika Code.gs lama belum mengirimnya
@@ -39,6 +40,7 @@ function el(tag, cls, isi) {
 const kunci = (m) => m.noMember + '|' + m.nama;
 
 function nominal(total) {
+  if (samarkanSemua) return 'Rp \u2022\u2022\u2022\u2022\u2022\u2022';
   if (!samarkan) return 'Rp ' + total.toLocaleString('id-ID');
   const ribuan = Math.floor(total / 1000);
   return ribuan ? 'Rp ' + ribuan.toLocaleString('id-ID') + '.\u2022\u2022\u2022' : 'Rp \u2022\u2022\u2022';
@@ -79,11 +81,11 @@ function terapkan(t) {
   const gelap = Number(t.gelap) >= 0 ? Number(t.gelap) : 45;
   const judul = typeof t.judul === 'string' && t.judul ? t.judul : (teks.judul || 'TOP SPENDER');
   const sub = typeof t.subjudul === 'string' ? t.subjudul : (teks.mall !== undefined ? teks.mall : 'Magical Midnight Shopping');
-  const tanda = JSON.stringify([tema, gambar, gelap, t.samarkan === true, judul, sub]);
+  const tanda = JSON.stringify([tema, gambar, gelap, t.samarkan === true, t.samarkanSemua === true, judul, sub]);
   if (tanda === tampilanAktif) return;
   tampilanAktif = tanda;
   setJudul(judul, sub);
-  if (samarkan !== (t.samarkan === true)) { samarkan = t.samarkan === true; sebelumnya = null; } // gambar ulang tanpa animasi
+  if (samarkan !== (t.samarkan === true) || samarkanSemua !== (t.samarkanSemua === true)) { samarkan = t.samarkan === true; samarkanSemua = t.samarkanSemua === true; sebelumnya = null; } // gambar ulang tanpa animasi
   document.body.dataset.tema = tema;
   document.body.classList.toggle('berfoto', Boolean(gambar));
   document.body.style.setProperty('--gelap', gelap / 100);
