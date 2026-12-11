@@ -674,3 +674,7 @@ select { background-repeat: no-repeat; background-position: right 13px center; }
 .atas .status:not(.buruk) { font-size: 0; gap: 0; padding: 0 2px; }
 .atas .status:not(.buruk)::before { width: 9px; height: 9px; }
 .atas .status.buruk { display: inline-flex; font-size: 12px; gap: 7px; }
+
+/* Sorot baris member yang sama: pakai warna transparan agar teks putih tetap terbaca di tema gelap */
+#recent tr.sorot td { background: rgba(255,255,255,.09); }
+#recent tr.sorot td:first-child { background: linear-gradient(90deg, rgba(255,255,255,.12), rgba(255,255,255,.09)); }
